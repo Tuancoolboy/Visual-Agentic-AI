@@ -1,0 +1,51 @@
+[
+  {
+    "input": {
+      "question": "Bạn vui lòng tìm bài báo về attention trong Transformer.",
+      "has_image": false
+    },
+    "output": {
+      "intent": "research",
+      "needs_visual": false,
+      "needs_research": true,
+      "visual_tasks": [],
+      "target_class": null,
+      "research_query": "transformer attention mechanism",
+      "attribute_filter": false
+    }
+  },
+  {
+    "input": {
+      "question": "Bạn mô tả giúp mình màu sắc và đặc điểm nhìn thấy trong ảnh nhé.",
+      "has_image": true
+    },
+    "output": {
+      "intent": "describe",
+      "needs_visual": true,
+      "needs_research": false,
+      "visual_tasks": [
+        "describe"
+      ],
+      "target_class": null,
+      "research_query": "",
+      "attribute_filter": false
+    }
+  },
+  {
+    "input": {
+      "question": "Could you explain the concept in this diagram and find related papers, please?",
+      "has_image": true
+    },
+    "output": {
+      "intent": "combined",
+      "needs_visual": true,
+      "needs_research": true,
+      "visual_tasks": [
+        "describe"
+      ],
+      "target_class": null,
+      "research_query": "",
+      "attribute_filter": false
+    }
+  }
+]

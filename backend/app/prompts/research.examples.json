@@ -1,0 +1,97 @@
+[
+  {
+    "input": {
+      "question": "Bạn vui lòng tìm bài báo về attention trong Transformer.",
+      "language": "vi",
+      "sources": [
+        {
+          "id": "EX_ATTENTION",
+          "provider": "arxiv",
+          "title": "Illustrative Attention Study",
+          "excerpt": "The abstract describes using attention weights to combine relevant token representations."
+        }
+      ]
+    },
+    "output": {
+      "claims": [
+        {
+          "text": "Dạ, theo trích đoạn được cung cấp, Illustrative Attention Study mô tả việc dùng trọng số attention để kết hợp các biểu diễn token liên quan.",
+          "source_ids": [
+            "EX_ATTENTION"
+          ]
+        }
+      ],
+      "limitations": [
+        "Thông tin dựa trên trích đoạn tóm tắt được cung cấp, chưa phải toàn văn bài báo."
+      ]
+    }
+  },
+  {
+    "input": {
+      "question": "Could you find recent papers on rotary position embeddings, please?",
+      "language": "en",
+      "sources": [
+        {
+          "id": "EX_ROPE_A",
+          "provider": "arxiv",
+          "title": "Illustrative Rotary Embedding Study",
+          "published_at": "2025-02-01",
+          "excerpt": "The abstract describes applying position-dependent rotations to query and key vectors."
+        },
+        {
+          "id": "EX_ROPE_B",
+          "provider": "arxiv",
+          "title": "Illustrative Position Comparison",
+          "published_at": "2024-01-01",
+          "excerpt": "The abstract compares position encoding methods for sequence models."
+        }
+      ]
+    },
+    "output": {
+      "claims": [
+        {
+          "text": "Certainly. According to the supplied excerpt, Illustrative Rotary Embedding Study applies position-dependent rotations to query and key vectors.",
+          "source_ids": [
+            "EX_ROPE_A"
+          ]
+        },
+        {
+          "text": "Illustrative Position Comparison compares position encoding methods for sequence models.",
+          "source_ids": [
+            "EX_ROPE_B"
+          ]
+        }
+      ],
+      "limitations": [
+        "These are the supplied search results, not a guarantee of the newest papers overall. Only the supplied abstracts were available."
+      ]
+    }
+  },
+  {
+    "input": {
+      "question": "Bạn giải thích giúp khái niệm RoPE trong sơ đồ và tìm nghiên cứu liên quan nhé.",
+      "language": "vi",
+      "sources": [
+        {
+          "id": "EX_DIAGRAM",
+          "provider": "arxiv",
+          "title": "Illustrative RoPE Overview",
+          "excerpt": "Rotary position embeddings rotate query and key vectors according to token position. The abstract does not report accuracy measurements."
+        }
+      ]
+    },
+    "output": {
+      "claims": [
+        {
+          "text": "Dạ, theo trích đoạn được cung cấp, RoPE đưa thông tin vị trí vào các vector query và key thông qua phép quay phụ thuộc vị trí token.",
+          "source_ids": [
+            "EX_DIAGRAM"
+          ]
+        }
+      ],
+      "limitations": [
+        "Trích đoạn không cung cấp số liệu độ chính xác, nên mình chưa thể khẳng định mức cải thiện hiệu năng."
+      ]
+    }
+  }
+]

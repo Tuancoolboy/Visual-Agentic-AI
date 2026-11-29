@@ -1,4 +1,6 @@
-# Lens — Research & Visual Assistant
+# Visual-Agentic-AI
+
+Lens — Research & Visual Assistant
 
 Website nhập câu hỏi kèm ảnh, tự chọn Research Agent và Visual Agent bằng LangGraph. Không có trường `mode`.
 
@@ -67,6 +69,38 @@ Ví dụ:
 | How many parameters does BERT have? | Không cần | Research, không gọi YOLO |
 
 YOLO chỉ đếm các nhãn model hỗ trợ. Không hỗ trợ lớp vật thể khác không có nghĩa là số lượng bằng 0. Với lớp được hỗ trợ nhưng không có detection đạt ngưỡng, kết quả 0 chỉ có nghĩa là không phát hiện ở ngưỡng đó. Cấu hình mặc định sau thử ảnh mẫu: YOLO11s, confidence 0.60, IoU 0.45; có thể sửa trong `.env`. Hai ảnh mẫu chưa đủ để đánh giá độ chính xác tổng quát. MVP chưa đếm theo thuộc tính/màu sắc/vị trí. Không cam kết số đếm đúng khi vật thể nhỏ hoặc bị che khuất.
+
+## Langfuse: dashboard trên website Langfuse
+
+Backend tích hợp Langfuse Python SDK 5; xem trace và evaluation tại **Langfuse Cloud**, không thêm dashboard hoặc API key vào frontend. Tạo project trên https://cloud.langfuse.com (EU) hoặc https://us.cloud.langfuse.com (US), rồi cấu hình `backend/.env`:
+
+```dotenv
+LANGFUSE_ENABLED=true
+LANGFUSE_PUBLIC_KEY=your-project-public-key
+LANGFUSE_SECRET_KEY=your-project-secret-key
+LANGFUSE_BASE_URL=https://cloud.langfuse.com
+LANGFUSE_ENVIRONMENT=development
+LANGFUSE_CAPTURE_CONTENT=false
+```
+
+Khởi động lại backend. Mỗi prompt được chấp nhận có một trace `lens-request`, gắn `metadata.run_id`; các agent, tool và lần gọi GPT là observation con. Generation ghi model và số token khi OpenAI trả usage, để Langfuse tính chi phí theo model nếu có bảng giá phù hợp. Không gọi thêm LLM để chấm điểm.
+
+Các score tự động gồm `request_completed` (hoàn tất đầy đủ), `guardrail_triggered` (có guardrail kích hoạt), `source_count`, và `citation_validity` khi có claim (tỷ lệ claim tham chiếu ID nguồn có trong kết quả). Đây là kiểm tra định dạng/trạng thái và liên kết trích dẫn, **không phải điểm đúng-sai, groundedness hay chất lượng ngữ nghĩa**. Trong Langfuse: Tracing → chọn trace → xem observations/scores; dùng Scores Analytics hoặc custom dashboard để theo dõi tổng hợp. Có thể chấm điểm thủ công trên Langfuse. LLM-as-a-judge cần cấu hình LLM connection riêng và có thể phát sinh phí provider.
+
+Mặc định chỉ xuất metadata, trạng thái, usage và score. Để review câu hỏi/câu trả lời, đặt `LANGFUSE_CAPTURE_CONTENT=true`: chỉ xuất nội dung đã được guardrail kiểm tra, bao gồm câu hỏi, output model và trích đoạn/metadata nguồn Research đã sàng lọc; không xuất ảnh/base64, system prompt/few-shot prompt đầy đủ, raw tool response hoặc thông báo lỗi provider. Guardrail vẫn có thể bỏ sót PII; giữ capture tắt với dữ liệu nhạy cảm. Không dùng OpenAI auto-wrapper hoặc LangChain callback tự ghi raw input/output. Langfuse tắt hoặc gặp lỗi không làm prompt thất bại. SDK flush khi shutdown; backend cần tắt đúng cách để xuất hết dữ liệu còn trong hàng đợi.
+
+Kiểm tra kết nối sau khi thêm key: `cd backend && .venv/bin/python ../scripts/check_langfuse.py`. Chưa có key thì tích hợp ở trạng thái tắt; không coi test dùng client giả là bằng chứng trace đã xuất lên Cloud. Hướng dẫn API hiện dùng: https://langfuse.com/docs/observability/sdk/overview và https://langfuse.com/docs/evaluation/evaluation-methods/scores-via-sdk.
+
+## Đưa frontend lên Vercel
+
+1. Import repository GitHub vào Vercel, chọn **Root Directory: `frontend`**, framework Vite, build `npm run build`, output `dist` (có `frontend/vercel.json`).
+2. Đặt biến môi trường frontend **`VITE_API_BASE_URL=https://your-public-backend`** trước khi build. Đây là URL public, không phải secret. App gửi API và tải ảnh kết quả trực tiếp từ backend, giữ backend Python/YOLO/Tesseract ngoài Vercel Functions.
+3. Trên backend, cấu hình `ALLOWED_ORIGINS=["https://your-project.vercel.app"]` và chạy đúng một worker. Nếu dùng Preview Deployment, thêm từng origin preview cần dùng; không dùng wildcard với dữ liệu thật. Khởi động lại backend sau khi đổi cấu hình.
+4. **Chỉ cấu hình Langfuse/OpenAI secret key ở backend**. Không đặt chúng trong biến `VITE_*`, source frontend hoặc GitHub.
+
+Phương án demo không thêm phí hosting backend: giữ backend trên máy hiện tại, dùng Cloudflare Quick Tunnel (`cloudflared tunnel --url http://localhost:8000`), dùng URL HTTPS `trycloudflare.com` làm `VITE_API_BASE_URL`, rồi redeploy frontend. Máy và tunnel phải đang chạy; URL có thể đổi khi khởi động lại tunnel. Quick Tunnel dành cho thử nghiệm/demo, không phải hosting production. Chưa tự mở tunnel hoặc deploy chỉ bằng cấu hình này.
+
+Vercel Hobby dành cho dự án cá nhân phi thương mại. Langfuse Hobby có hạn mức miễn phí theo [trang giá](https://langfuse.com/pricing); model OpenAI và judge không mặc nhiên miễn phí. Để chạy backend hoàn toàn trên cloud, dùng VM/container đủ RAM và disk bền vững; SQLite quota và run store trong bộ nhớ hiện tại không phù hợp với nhiều instance/serverless. Không triển khai backend này lên Vercel nguyên trạng.
 
 ## Hạn mức 10 câu hỏi mỗi ngày
 
@@ -147,5 +181,3 @@ npm run build
 Kiểm tra trình duyệt thật trên macOS có Chrome: khi hai server đang chạy, dùng `node scripts/browser_check.mjs`. Script kiểm tra desktop/mobile và upload ảnh đếm chó qua UI.
 
 Test tự động dùng dữ liệu nguồn/model giả để không gọi API trả phí và không phụ thuộc mạng. Kiểm tra thật YOLO, nguồn mạng và OpenAI được ghi riêng trong `IMPLEMENTATION.md`; không coi mock test là bằng chứng model/API thật hoạt động.
-
-# Visual-Agentic-AI

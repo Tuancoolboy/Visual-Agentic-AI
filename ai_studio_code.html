@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI Assistant &amp; Wallet Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --text-primary: #29282b;
+      --text-secondary: #59565b;
+      --text-muted: #767276;
+      --surface: #ffffff;
+      --surface-glass: rgba(255, 255, 255, 0.65);
+      --border-soft: rgba(70, 60, 75, 0.15);
+      --border-glass: rgba(255, 255, 255, 0.85);
+      --pastel-peach: #fce9e4;
+      --pastel-pink: #f9e7ec;
+      --pastel-blue: #e3edf9;
+      --pastel-yellow: #f4f0d9;
+      --pastel-lavender: #e6ddec;
+      --pastel-mint: #e6f2e8;
+      --accent: #ea73c6;
+      --accent-accessible: #b9368b;
+      --accent-accessible-hover: #9f2975;
+      --focus: #7557a5;
+      --radius-frame: 22px;
+      --radius-canvas: 17px;
+      --radius-composer: 24px;
+      --shadow-frame: 0 24px 65px rgba(45, 50, 65, 0.15);
+      --shadow-composer: 0 12px 24px rgba(135, 90, 120, 0.13);
+      --gradient-canvas:
+        radial-gradient(ellipse at 18% 5%, #fce9e4 0%, transparent 49%),
+        radial-gradient(ellipse at 88% 20%, #e3edf9 0%, transparent 60%),
+        radial-gradient(ellipse at 12% 58%, #f4f0d9 0%, transparent 52%),
+        radial-gradient(ellipse at 45% 100%, #f9e7ec 0%, transparent 52%),
+        #f9fafb;
+      --gradient-rim: linear-gradient(105deg, #f4efd0, #f4dfe4 52%, #dce7fa);
+      --gradient-nav: linear-gradient(135deg, #f2d4c9, #e8edcf 60%, #d8e7f2);
+      --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(10px, 2.5vw, 36px);
+      background:
+        radial-gradient(circle at 12% 28%, rgba(246, 224, 219, 0.78) 0%, transparent 48%),
+        radial-gradient(circle at 88% 22%, rgba(217, 232, 250, 0.82) 0%, transparent 50%),
+        radial-gradient(circle at 50% 90%, rgba(242, 236, 240, 0.75) 0%, transparent 55%),
+        linear-gradient(135deg, #efe8ea 0%, #f2f4f8 50%, #e7eef8 100%);
+      overflow-x: hidden;
+    }
+
+    button,
+    textarea,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Outer Glass Frame */
+    .app-frame {
+      width: min(100%, 1320px);
+      min-height: min(90dvh, 948px);
+      padding: 13px;
+      border-radius: var(--radius-frame);
+      border: 1px solid var(--border-glass);
+      background: rgba(255, 255, 255, 0.42);
+      box-shadow: var(--shadow-frame);
+      display: flex;
+    }
+
+    @supports (backdrop-filter: blur(18px)) {
+      .app-frame {
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+    }
+
+    /* Inner Pastel Canvas */
+    .app-canvas {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      border-radius: var(--radius-canvas);
+      background: var(--gradient-canvas);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 88px 36px;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      position: absolute;
+      top: 12px;
+      bottom: 12px;
+      left: 12px;
+      width: 61px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 8px;
+      z-index: 20;
+    }
+
+    @supports (backdrop-filter: blur(12px)) {
+      .sidebar {
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      text-decoration: none;
+    }
+
+    .nav-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .nav-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 180ms var(--ease-standard), transform 140ms var(--ease-standard), border-color 180ms var(--ease-standard);
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.75);
+      border-color: rgba(70, 60, 75, 0.08);
+    }
+
+    .nav-btn:active {
+      transform: scale(0.96);
+    }
+
+    .nav-btn[aria-current="page"] {
+      background: var(--gradient-nav);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 4px 12px rgba(90, 80, 95, 0.08);
+    }
+
+    /* Top Right Header Actions */
+    .header-actions {
+      position: absolute;
+      top: 22px;
+      right: 22px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--text-primary);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .wallet-btn {
+      height: 48px;
+      padding: 8px 18px 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.7);
+      box-shadow: 0 6px 18px rgba(60, 50, 75, 0.06);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color 180ms var(--ease-standard), transform 140ms var(--ease-standard), box-shadow 180ms var(--ease-standard);
+    }
+
+    @supports (backdrop-filter: blur(10px)) {
+      .wallet-btn {
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+    }
+
+    .wallet-btn:hover {
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 8px 20px rgba(60, 50, 75, 0.09);
+    }
+
+    .wallet-btn:active {
+      transform: scale(0.98);
+    }
+
+    .wallet-icon-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f3e4d7, #e4ebd9 55%, #dbe7f4);
+      display: grid;
+      place-items: center;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    /* Main Centered Column */
+    .assistant-landing {
+      position: relative;
+      width: min(100%, 720px);
+      min-height: min(100%, 780px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(18px, 3vh, 34px);
+      padding-top: clamp(32px, 5vh, 64px);
+      padding-bottom: clamp(4px, 1.5vh, 18px);
+      z-index: 10;
+    }
+
+    /* Hero Heading */
+    .hero-heading {
+      margin: 0;
+      text-align: center;
+      font-size: clamp(26px, 2.8vw, 40px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.035em;
+      color: var(--text-primary);
+    }
+
+    .hero-accent {
+      background: linear-gradient(95deg, #c2959d 0%, #b38ea7 52%, #9d8eb4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-break {
+      display: block;
+    }
+
+    /* Orb Stage + Faint Diagonal Lattice */
+    .orb-stage {
+      position: relative;
+      width: min(100%, 540px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 0 6px;
+      isolation: isolate;
+    }
+
+    .orb-grid {
+      position: absolute;
+      inset: -44px -20px -20px;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(120, 105, 130, 0.065) 0 1px, transparent 1px 16px),
+        repeating-linear-gradient(-45deg, rgba(120, 105, 130, 0.065) 0 1px, transparent 1px 16px);
+      mask-image: radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0.9) 18%, rgba(0, 0, 0, 0.4) 48%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0.9) 18%, rgba(0, 0, 0, 0.4) 48%, transparent 72%);
+    }
+
+    /* Iridescent Glass Orb (CSS + SVG Layered Fidelity Fallback) */
+    .orb-wrapper {
+      position: relative;
+      z-index: 2;
+      width: clamp(190px, 21vw, 286px);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+      animation: orbBreath 6s ease-in-out infinite;
+    }
+
+    .orb-wrapper.is-listening {
+      animation: orbListen 1.8s ease-in-out infinite;
+    }
+
+    .orb-sphere {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 54% 38%, rgba(255, 140, 218, 0.92) 0%, rgba(246, 152, 217, 0.65) 36%, rgba(235, 186, 232, 0.36) 58%, rgba(164, 212, 240, 0.3) 76%, transparent 98%),
+        radial-gradient(circle at 52% 88%, rgba(36, 210, 232, 0.94) 0%, rgba(86, 216, 224, 0.68) 32%, rgba(145, 148, 224, 0.28) 58%, transparent 76%),
+        radial-gradient(circle at 12% 48%, rgba(128, 12, 108, 0.85) 0%, rgba(182, 42, 146, 0.32) 22%, transparent 45%),
+        radial-gradient(circle at 90% 52%, rgba(88, 12, 92, 0.8) 0%, rgba(185, 58, 158, 0.28) 20%, transparent 44%),
+        radial-gradient(circle at 46% 6%, rgba(255, 130, 82, 0.85) 0%, rgba(245, 74, 158, 0.42) 20%, transparent 42%),
+        linear-gradient(170deg, #ff70c8 0%, #f79de0 46%, #bfeaf5 82%, #39c7de 100%);
+      box-shadow:
+        inset 0 0 22px rgba(74, 14, 92, 0.42),
+        inset 12px 10px 26px rgba(255, 255, 255, 0.45),
+        inset -14px -18px 28px rgba(48, 22, 96, 0.48),
+        0 20px 44px rgba(175, 118, 175, 0.22);
+    }
+
+    .orb-svg-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .orb-mic-btn {
+      position: relative;
+      z-index: 4;
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 180ms var(--ease-standard), background-color 180ms var(--ease-standard), box-shadow 180ms var(--ease-standard);
+    }
+
+    .orb-mic-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+      transform: scale(1.06);
+      box-shadow: 0 0 22px rgba(255, 255, 255, 0.35);
+    }
+
+    .orb-mic-btn:active {
+      transform: scale(0.96);
+    }
+
+    .orb-mic-btn[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.16), 0 0 26px rgba(122, 232, 245, 0.55);
+    }
+
+    /* Reflection under the orb */
+    .orb-reflection-mask {
+      position: relative;
+      z-index: 1;
+      width: clamp(180px, 20vw, 272px);
+      height: clamp(64px, 8.5vw, 118px);
+      margin-top: 6px;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0.34;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.35) 50%, transparent 92%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.35) 50%, transparent 92%);
+    }
+
+    .orb-reflection {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      transform: scaleY(-1);
+      filter: blur(1.5px);
+      background:
+        radial-gradient(circle at 50% 82%, rgba(72, 212, 230, 0.72) 0%, rgba(236, 152, 216, 0.42) 48%, rgba(255, 255, 255, 0.15) 75%),
+        linear-gradient(175deg, #f69fd8 0%, #f7cde9 52%, #66d4e6 100%);
+      box-shadow: inset 0 0 18px rgba(130, 62, 138, 0.28);
+    }
+
+    /* Controls: Prompt Strip + Composer */
+    .assistant-controls {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: -18px;
+    }
+
+    /* Suggested Prompts */
+    .prompt-strip-wrap {
+      position: relative;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .prompt-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: 100%;
+    }
+
+    .prompt-chip {
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.62);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 450;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 160ms var(--ease-standard), border-color 160ms var(--ease-standard), transform 130ms var(--ease-standard);
+    }
+
+    .prompt-chip:hover {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(70, 60, 75, 0.24);
+    }
+
+    .prompt-chip:active {
+      transform: scale(0.98);
+    }
+
+    .prompt-chip--icon {
+      width: 32px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .prompt-chip svg {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    /* More suggestions popover */
+    .more-menu {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      right: 12%;
+      min-width: 210px;
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 14px 30px rgba(60, 48, 70, 0.14);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 30;
+    }
+
+    @supports (backdrop-filter: blur(14px)) {
+      .more-menu {
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+      }
+    }
+
+    .more-menu.is-open {
+      display: flex;
+    }
+
+    .more-menu-item {
+      border: 0;
+      background: transparent;
+      border-radius: 9px;
+      padding: 8px 10px;
+      text-align: left;
+      font-size: 13px;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-standard);
+    }
+
+    .more-menu-item:hover {
+      background: rgba(234, 115, 198, 0.12);
+    }
+
+    /* Message Composer */
+    .composer-shell {
+      width: min(100%, 600px);
+      padding: 7px;
+      border-radius: var(--radius-composer);
+      background: var(--gradient-rim);
+      box-shadow: var(--shadow-composer);
+    }
+
+    .composer-inner {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 12px 13px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .attachments-row {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .attachments-row.has-items {
+      display: flex;
+    }
+
+    .attachment-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f5f2f7;
+      border: 1px solid rgba(70, 60, 75, 0.12);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .attachment-remove {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .attachment-remove:hover {
+      background: rgba(0, 0, 0, 0.08);
+      color: var(--text-primary);
+    }
+
+    .composer-textarea {
+      width: 100%;
+      min-height: 44px;
+      max-height: 160px;
+      border: 0;
+      outline: none;
+      resize: none;
+      background: transparent;
+      padding: 2px 4px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-primary);
+    }
+
+    .composer-textarea:focus-visible {
+      outline: none;
+    }
+
+    .composer-shell:focus-within {
+      box-shadow: 0 0 0 2px rgba(117, 87, 165, 0.35), var(--shadow-composer);
+    }
+
+    .composer-textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .composer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: #ffffff;
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-standard), border-color 160ms var(--ease-standard), transform 130ms var(--ease-standard);
+    }
+
+    .tool-btn:hover {
+      background: #f8f6fa;
+      border-color: rgba(70, 60, 75, 0.24);
+    }
+
+    .tool-btn:active {
+      transform: scale(0.98);
+    }
+
+    .tool-btn--tinted {
+      background: #f4f2f6;
+      border-color: rgba(70, 60, 75, 0.08);
+    }
+
+    .tool-btn[aria-pressed="true"] {
+      background: #eee7f8;
+      border-color: rgba(117, 87, 165, 0.38);
+      color: #493072;
+    }
+
+    .send-btn {
+      height: 30px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--accent-accessible);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-standard), transform 130ms var(--ease-standard), opacity 160ms var(--ease-standard);
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: var(--accent-accessible-hover);
+    }
+
+    .send-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .send-btn:disabled {
+      background: #d8a5c7;
+      color: #fffafd;
+      cursor: not-allowed;
+      opacity: 0.78;
+    }
+
+    /* Status Toast & Modal (UI-Only Demo Feedback) */
+    .status-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      max-width: min(92vw, 480px);
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(41, 40, 43, 0.92);
+      color: #ffffff;
+      font-size: 13px;
+      line-height: 1.4;
+      box-shadow: 0 12px 30px rgba(25, 20, 35, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      transition: opacity 200ms var(--ease-standard), transform 200ms var(--ease-standard);
+    }
+
+    .status-toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(38, 32, 46, 0.28);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    @supports (backdrop-filter: blur(6px)) {
+      .modal-backdrop {
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+      }
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(100%, 400px);
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 24px 55px rgba(35, 30, 50, 0.18);
+      padding: 22px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: #ffffff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      margin: 0 0 16px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #f4edf9;
+      color: #5b3b8c;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .modal-action {
+      width: 100%;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: #ffffff;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .modal-action:hover {
+      background: #f7f4f9;
+    }
+
+    /* Animations */
+    @keyframes orbBreath {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+
+    @keyframes orbListen {
+      0%, 100% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.03); filter: brightness(1.07); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .orb-wrapper,
+      .orb-wrapper.is-listening {
+        animation: none;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Tablet (768px - 1199px) */
+    @media (max-width: 1199px) {
+      .app-canvas {
+        padding: 28px 76px 28px;
+      }
+      .sidebar {
+        width: 54px;
+      }
+      .assistant-landing {
+        min-height: auto;
+        gap: 20px;
+      }
+      .orb-wrapper {
+        width: clamp(180px, 24vw, 250px);
+      }
+    }
+
+    /* Short Desktop / Laptop Heights */
+    @media (max-height: 820px) and (min-width: 768px) {
+      .app-frame {
+        min-height: auto;
+      }
+      .assistant-landing {
+        min-height: auto;
+        padding-top: 44px;
+        gap: 14px;
+      }
+      .orb-wrapper {
+        width: clamp(170px, 19vh, 230px);
+      }
+      .orb-reflection-mask {
+        height: 62px;
+      }
+    }
+
+    /* Mobile (< 768px) */
+    @media (max-width: 767px) {
+      body {
+        padding: 8px;
+        align-items: stretch;
+      }
+
+      .app-frame {
+        padding: 8px;
+        min-height: calc(100dvh - 16px);
+        border-radius: 18px;
+      }
+
+      .app-canvas {
+        padding: 72px 14px 18px;
+        justify-content: flex-start;
+        border-radius: 13px;
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        bottom: auto;
+        right: auto;
+        width: auto;
+        height: auto;
+        padding: 8px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        display: none;
+        box-shadow: 0 18px 40px rgba(45, 40, 65, 0.18);
+      }
+
+      .sidebar.is-mobile-open {
+        display: flex;
+      }
+
+      .nav-cluster {
+        flex-direction: row;
+        gap: 8px;
+      }
+
+      .header-actions {
+        top: 14px;
+        left: 14px;
+        right: 14px;
+        justify-content: space-between;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+
+      .wallet-btn {
+        height: 44px;
+        padding: 6px 14px 6px 8px;
+        font-size: 13px;
+      }
+
+      .assistant-landing {
+        min-height: auto;
+        padding-top: 8px;
+        gap: 16px;
+      }
+
+      .hero-break {
+        display: inline;
+      }
+
+      .orb-wrapper {
+        width: clamp(168px, 46vw, 210px);
+      }
+
+      .orb-reflection-mask {
+        width: clamp(160px, 42vw, 198px);
+        height: 54px;
+      }
+
+      .assistant-controls {
+        margin-top: -8px;
+      }
+
+      .prompt-strip {
+        justify-content: center;
+      }
+
+      .tool-btn,
+      .send-btn {
+        min-height: 36px;
+      }
+    }
+
+    @media (max-width: 379px) {
+      .composer-toolbar {
+        gap: 6px;
+      }
+      .tool-btn,
+      .send-btn {
+        padding: 0 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-frame">
+    <div class="app-canvas">
+      <!-- Sidebar Navigation -->
+      <aside class="sidebar" id="appSidebar" aria-label="Primary navigation">
+        <a href="#top" class="brand-mark" aria-label="Home">
+          <!-- Metallic reflective C brand mark -->
+          <svg width="30" height="30" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="cMetal" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f7f8fa" />
+                <stop offset="35%" stop-color="#c3c7cf" />
+                <stop offset="68%" stop-color="#eef0f4" />
+                <stop offset="100%" stop-color="#9ca2ad" />
+              </linearGradient>
+              <linearGradient id="cInner" x1="8" y1="6" x2="26" y2="30" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#8b909a" stop-opacity="0.4" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M27.6 12.2A11.2 11.2 0 1 0 27.6 23.8L23.4 21.1A6.2 6.2 0 1 1 23.4 14.9Z"
+              fill="url(#cMetal)"
+              stroke="url(#cInner)"
+              stroke-width="1"
+            />
+          </svg>
+        </a>
+
+        <nav class="nav-cluster" aria-label="Workspace sections">
+          <button
+            type="button"
+            class="nav-btn"
+            data-nav="assistant"
+            aria-current="page"
+            aria-label="AI Assistant"
+            title="AI Assistant"
+          >
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+              <path d="M20 3v4" />
+              <path d="M22 5h-4" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="nav-btn"
+            data-nav="history"
+            aria-label="Conversation History"
+            title="Conversation History"
+          >
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              <path d="M8 9h8" />
+              <path d="M8 13h5" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="nav-btn"
+            data-nav="settings"
+            aria-label="Settings"
+            title="Settings"
+          >
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </nav>
+
+        <button
+          type="button"
+          class="nav-btn"
+          id="logoutBtn"
+          aria-label="Log Out"
+          title="Log Out"
+        >
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" x2="9" y1="12" y2="12" />
+          </svg>
+        </button>
+      </aside>
+
+      <!-- Top Right Header Actions -->
+      <header class="header-actions">
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          id="mobileMenuBtn"
+          aria-expanded="false"
+          aria-controls="appSidebar"
+          aria-label="Toggle navigation menu"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+        </button>
+
+        <button type="button" class="wallet-btn" id="connectWalletBtn">
+          <span class="wallet-icon-badge" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+          <span>Connect Wallet</span>
+        </button>
+      </header>
+
+      <!-- Main Centered Landing Content -->
+      <main class="assistant-landing" id="top">
+        <h1 class="hero-heading">
+          <span class="hero-break">
+            <span class="hero-accent">AI Powers</span> Easy Wallet <span class="hero-accent">And</span>
+          </span>
+          <span class="hero-break">Voice Access</span>
+        </h1>
+
+        <section class="orb-stage" aria-label="Voice assistant orb">
+          <div class="orb-grid" aria-hidden="true"></div>
+
+          <div class="orb-wrapper" id="orbWrapper">
+            <div class="orb-sphere">
+              <!-- Multi-layered glass refraction & specular highlights -->
+              <svg class="orb-svg-overlay" viewBox="0 0 300 300" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="rimRainbow" x1="15" y1="10" x2="285" y2="290" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ff7a4d" />
+                    <stop offset="22%" stop-color="#ff49b0" />
+                    <stop offset="48%" stop-color="#621b6b" />
+                    <stop offset="72%" stop-color="#48d8ee" />
+                    <stop offset="100%" stop-color="#a863ea" />
+                  </linearGradient>
+                  <linearGradient id="glossUpper" x1="35" y1="25" x2="135" y2="125" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.15" />
+                  </linearGradient>
+                  <linearGradient id="glossLower" x1="185" y1="185" x2="265" y2="265" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88" />
+                    <stop offset="100%" stop-color="#d5f9ff" stop-opacity="0.2" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Outer refracted glass edge -->
+                <circle cx="150" cy="150" r="147.5" stroke="url(#rimRainbow)" stroke-width="3.5" opacity="0.88" />
+                <circle cx="150" cy="150" r="143" stroke="#ffffff" stroke-width="1.2" opacity="0.55" />
+
+                <!-- Deep wine-purple internal refraction curves -->
+                <path
+                  d="M28 84C10 130 14 205 68 258C40 212 36 144 54 88Z"
+                  fill="#660d58"
+                  opacity="0.46"
+                />
+                <path
+                  d="M268 78C290 128 286 196 248 242C268 194 268 134 252 84Z"
+                  fill="#5a125f"
+                  opacity="0.4"
+                />
+
+                <!-- Upper-left glossy curved specular highlight -->
+                <path
+                  d="M42 104C56 58 96 28 144 24C149 24 148 34 140 38C104 54 78 78 62 114C56 126 37 118 42 104Z"
+                  fill="url(#glossUpper)"
+                />
+                <path
+                  d="M28 132C32 118 42 114 45 126C42 145 43 166 50 184C42 186 24 156 28 132Z"
+                  fill="#ffffff"
+                  opacity="0.55"
+                />
+
+                <!-- Lower-right broad glossy reflection -->
+                <path
+                  d="M196 220C214 202 238 190 250 198C262 206 250 238 228 252C210 264 182 236 196 220Z"
+                  fill="url(#glossLower)"
+                />
+                <path
+                  d="M236 258C252 246 266 228 274 208C276 212 272 238 244 262Z"
+                  fill="#ffffff"
+                  opacity="0.72"
+                />
+
+                <!-- Subtle cyan internal caustic -->
+                <path
+                  d="M84 248C122 274 184 276 222 252C186 260 128 260 84 248Z"
+                  fill="#9ef7ff"
+                  opacity="0.7"
+                />
+              </svg>
+
+              <button
+                type="button"
+                class="orb-mic-btn"
+                id="orbMicBtn"
+                aria-pressed="false"
+                aria-label="Toggle voice input"
+                title="Voice input"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Decorative Fading Reflection -->
+          <div class="orb-reflection-mask" aria-hidden="true">
+            <div class="orb-reflection"></div>
+          </div>
+        </section>
+
+        <!-- Suggested Prompts + Composer -->
+        <section class="assistant-controls" aria-label="Prompt suggestions and message composer">
+          <div class="prompt-strip-wrap">
+            <div class="prompt-strip" role="group" aria-label="Suggested prompts">
+              <button type="button" class="prompt-chip" data-prompt="Give me a quick crypto and market update for today.">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+                  <line x1="16" x2="2" y1="8" y2="22" />
+                  <line x1="17.5" x2="9" y1="15" y2="15" />
+                </svg>
+                <span>Market Update</span>
+              </button>
+
+              <button type="button" class="prompt-chip" data-prompt="Which tokens are the top gainers over the last 24 hours?">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+                  <polyline points="16 7 22 7 22 13" />
+                </svg>
+                <span>Top Gainers</span>
+              </button>
+
+              <button type="button" class="prompt-chip" data-prompt="Summarize my portfolio allocation and recent balance changes.">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="18" height="18" x="3" y="3" rx="2" />
+                  <path d="M3 9h18" />
+                  <path d="M7 15h4" />
+                </svg>
+                <span>My Portfolio</span>
+              </button>
+
+              <button type="button" class="prompt-chip" data-prompt="What are the trending tokens people are watching right now?">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m21 21-4.3-4.3" />
+                  <path d="m8 12 2-2 2 1.5 2.5-2.5" />
+                </svg>
+                <span>Trending Tokens</span>
+              </button>
+
+              <button
+                type="button"
+                class="prompt-chip prompt-chip--icon"
+                id="morePromptsBtn"
+                aria-expanded="false"
+                aria-controls="morePromptsMenu"
+                aria-label="More prompt suggestions"
+                title="More suggestions"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="1" />
+                  <circle cx="19" cy="12" r="1" />
+                  <circle cx="5" cy="12" r="1" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="more-menu" id="morePromptsMenu" role="menu" aria-label="Additional suggestions">
+              <button type="button" class="more-menu-item" role="menuitem" data-prompt="Estimate current Ethereum gas fees and best swap timing.">
+                Gas Fee Tracker
+              </button>
+              <button type="button" class="more-menu-item" role="menuitem" data-prompt="Review my recent wallet transactions for unusual approvals.">
+                Wallet Safety Check
+              </button>
+              <button type="button" class="more-menu-item" role="menuitem" data-prompt="Explain how staking rewards compare across major networks.">
+                Staking Overview
+              </button>
+            </div>
+          </div>
+
+          <!-- Message Composer -->
+          <form class="composer-shell" id="composerForm">
+            <div class="composer-inner">
+              <div class="attachments-row" id="attachmentsRow" aria-live="polite"></div>
+
+              <label for="messageInput" class="sr-only">Message assistant</label>
+              <textarea
+                id="messageInput"
+                class="composer-textarea"
+                rows="1"
+                placeholder="Ask me anything..."
+              ></textarea>
+
+              <input type="file" id="fileInput" class="sr-only" multiple />
+
+              <div class="composer-toolbar">
+                <div class="toolbar-group">
+                  <button type="button" class="tool-btn" id="attachBtn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                    </svg>
+                    <span>Attach</span>
+                  </button>
+
+                  <button type="button" class="tool-btn tool-btn--tinted" id="deepThinkBtn" aria-pressed="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+                      <path d="M9 18h6" />
+                      <path d="M10 22h4" />
+                    </svg>
+                    <span>Deep Think</span>
+                  </button>
+                </div>
+
+                <div class="toolbar-group">
+                  <button type="button" class="tool-btn" id="voiceBtn" aria-pressed="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 10v3" />
+                      <path d="M6 6v11" />
+                      <path d="M10 3v18" />
+                      <path d="M14 8v7" />
+                      <path d="M18 5v13" />
+                      <path d="M22 10v3" />
+                    </svg>
+                    <span>Voice</span>
+                  </button>
+
+                  <button type="submit" class="send-btn" id="sendBtn" disabled>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+                      <path d="m21.854 2.147-10.94 10.939" />
+                    </svg>
+                    <span>Send</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Live status toast -->
+  <div class="status-toast" id="statusToast" role="status" aria-live="polite"></div>
+
+  <!-- UI-only Notice Dialog (Wallet / Unavailable Integrations) -->
+  <div class="modal-backdrop" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Connect Wallet</h2>
+        <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <span class="modal-badge">UI-Only Prototype</span>
+      <p class="modal-body" id="modalBody">
+        Wallet connection is not wired to a live provider in this standalone HTML preview. No private keys, seed phrases, or real transactions are handled here.
+      </p>
+      <button type="button" class="modal-action" id="modalDoneBtn">Close</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const messageInput = document.getElementById("messageInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const composerForm = document.getElementById("composerForm");
+      const deepThinkBtn = document.getElementById("deepThinkBtn");
+      const attachBtn = document.getElementById("attachBtn");
+      const fileInput = document.getElementById("fileInput");
+      const attachmentsRow = document.getElementById("attachmentsRow");
+      const voiceBtn = document.getElementById("voiceBtn");
+      const orbMicBtn = document.getElementById("orbMicBtn");
+      const orbWrapper = document.getElementById("orbWrapper");
+      const morePromptsBtn = document.getElementById("morePromptsBtn");
+      const morePromptsMenu = document.getElementById("morePromptsMenu");
+      const connectWalletBtn = document.getElementById("connectWalletBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+      const appSidebar = document.getElementById("appSidebar");
+      const statusToast = document.getElementById("statusToast");
+      const demoModal = document.getElementById("demoModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalBody = document.getElementById("modalBody");
+      const modalCloseBtn = document.getElementById("modalCloseBtn");
+      const modalDoneBtn = document.getElementById("modalDoneBtn");
+
+      let attachments = [];
+      let isListening = false;
+      let toastTimer = null;
+      let lastTriggerEl = null;
+
+      function showToast(text) {
+        statusToast.textContent = text;
+        statusToast.classList.add("is-visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          statusToast.classList.remove("is-visible");
+        }, 3200);
+      }
+
+      function openDialog(title, body, triggerEl) {
+        lastTriggerEl = triggerEl || document.activeElement;
+        modalTitle.textContent = title;
+        modalBody.textContent = body;
+        demoModal.classList.add("is-open");
+        modalCloseBtn.focus();
+      }
+
+      function closeDialog() {
+        demoModal.classList.remove("is-open");
+        if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+          lastTriggerEl.focus();
+        }
+      }
+
+      function updateSendState() {
+        const hasText = messageInput.value.trim().length > 0;
+        const hasFiles = attachments.length > 0;
+        sendBtn.disabled = !(hasText || hasFiles);
+      }
+
+      function autoResizeTextarea() {
+        messageInput.style.height = "auto";
+        messageInput.style.height = Math.min(messageInput.scrollHeight, 160) + "px";
+      }
+
+      function renderAttachments() {
+        attachmentsRow.innerHTML = "";
+        attachmentsRow.classList.toggle("has-items", attachments.length > 0);
+        attachments.forEach((file, index) => {
+          const pill = document.createElement("span");
+          pill.className = "attachment-pill";
+
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = file.name;
+
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "attachment-remove";
+          removeBtn.setAttribute("aria-label", `Remove ${file.name}`);
+          removeBtn.textContent = "×";
+          removeBtn.addEventListener("click", () => {
+            attachments.splice(index, 1);
+            renderAttachments();
+            updateSendState();
+          });
+
+          pill.appendChild(nameSpan);
+          pill.appendChild(removeBtn);
+          attachmentsRow.appendChild(pill);
+        });
+      }
+
+      function toggleVoice() {
+        isListening = !isListening;
+        orbWrapper.classList.toggle("is-listening", isListening);
+        orbMicBtn.setAttribute("aria-pressed", String(isListening));
+        voiceBtn.setAttribute("aria-pressed", String(isListening));
+        if (isListening) {
+          showToast("UI-only voice state active (no live microphone stream connected). Click again to stop.");
+        } else {
+          showToast("Voice mode stopped.");
+        }
+      }
+
+      // Textarea auto-grow & Enter-to-send
+      messageInput.addEventListener("input", () => {
+        autoResizeTextarea();
+        updateSendState();
+      });
+
+      messageInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+          event.preventDefault();
+          if (!sendBtn.disabled) {
+            composerForm.requestSubmit();
+          }
+        }
+      });
+
+      // Submit handler (UI-only mock preview)
+      composerForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const text = messageInput.value.trim();
+        if (!text && attachments.length === 0) return;
+
+        const deepThink = deepThinkBtn.getAttribute("aria-pressed") === "true";
+        showToast(`UI-only preview: Message ready (${deepThink ? "Deep Think ON" : "Standard"})${attachments.length ? ` with ${attachments.length} file(s)` : ""}. No backend API connected.`);
+
+        messageInput.value = "";
+        attachments = [];
+        fileInput.value = "";
+        renderAttachments();
+        autoResizeTextarea();
+        updateSendState();
+      });
+
+      // Deep Think toggle
+      deepThinkBtn.addEventListener("click", () => {
+        const next = deepThinkBtn.getAttribute("aria-pressed") !== "true";
+        deepThinkBtn.setAttribute("aria-pressed", String(next));
+      });
+
+      // File attachments
+      attachBtn.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => {
+        if (!fileInput.files || fileInput.files.length === 0) return;
+        attachments = attachments.concat(Array.from(fileInput.files));
+        renderAttachments();
+        updateSendState();
+      });
+
+      // Voice triggers
+      orbMicBtn.addEventListener("click", toggleVoice);
+      voiceBtn.addEventListener("click", toggleVoice);
+
+      // Suggested prompts prefill
+      document.querySelectorAll("[data-prompt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          messageInput.value = btn.getAttribute("data-prompt") || "";
+          autoResizeTextarea();
+          updateSendState();
+          morePromptsMenu.classList.remove("is-open");
+          morePromptsBtn.setAttribute("aria-expanded", "false");
+          messageInput.focus();
+        });
+      });
+
+      // More suggestions menu
+      morePromptsBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const open = morePromptsMenu.classList.toggle("is-open");
+        morePromptsBtn.setAttribute("aria-expanded", String(open));
+      });
+
+      // Sidebar navigation
+      document.querySelectorAll(".nav-btn[data-nav]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".nav-btn[data-nav]").forEach((item) => item.removeAttribute("aria-current"));
+          btn.setAttribute("aria-current", "page");
+          const section = btn.getAttribute("data-nav");
+          if (section === "history") {
+            showToast("Conversation History is unavailable in this UI-only preview.");
+          } else if (section === "settings") {
+            showToast("Settings panel is unavailable in this UI-only preview.");
+          }
+          appSidebar.classList.remove("is-mobile-open");
+          mobileMenuBtn.setAttribute("aria-expanded", "false");
+        });
+      });
+
+      // Mobile drawer toggle
+      mobileMenuBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const open = appSidebar.classList.toggle("is-mobile-open");
+        mobileMenuBtn.setAttribute("aria-expanded", String(open));
+      });
+
+      // Wallet & Logout dialogs
+      connectWalletBtn.addEventListener("click", () => {
+        openDialog(
+          "Connect Wallet",
+          "Wallet integration is not connected in this standalone HTML file. Connect a real wallet adapter (such as wagmi or Solana Wallet Adapter) to enable accounts.",
+          connectWalletBtn
+        );
+      });
+
+      logoutBtn.addEventListener("click", () => {
+        openDialog(
+          "Session Unavailable",
+          "There is no active authenticated session to log out from in this UI-only preview.",
+          logoutBtn
+        );
+      });
+
+      modalCloseBtn.addEventListener("click", closeDialog);
+      modalDoneBtn.addEventListener("click", closeDialog);
+      demoModal.addEventListener("click", (event) => {
+        if (event.target === demoModal) closeDialog();
+      });
+
+      // Close menus/dialogs on outside click & Escape
+      document.addEventListener("click", (event) => {
+        if (!morePromptsMenu.contains(event.target) && event.target !== morePromptsBtn) {
+          morePromptsMenu.classList.remove("is-open");
+          morePromptsBtn.setAttribute("aria-expanded", "false");
+        }
+        if (!appSidebar.contains(event.target) && event.target !== mobileMenuBtn) {
+          appSidebar.classList.remove("is-mobile-open");
+          mobileMenuBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          morePromptsMenu.classList.remove("is-open");
+          morePromptsBtn.setAttribute("aria-expanded", "false");
+          appSidebar.classList.remove("is-mobile-open");
+          mobileMenuBtn.setAttribute("aria-expanded", "false");
+          if (demoModal.classList.contains("is-open")) {
+            closeDialog();
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

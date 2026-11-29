@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="rimRainbow" x1="15" y1="10" x2="285" y2="290" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ff7a4d" />
+                    <stop offset="22%" stop-color="#ff49b0" />
+                    <stop offset="48%" stop-color="#621b6b" />
+                    <stop offset="72%" stop-color="#48d8ee" />
+                    <stop offset="100%" stop-color="#a863ea" />
+                  </linearGradient>
+                  <linearGradient id="glossUpper" x1="35" y1="25" x2="135" y2="125" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.15" />
+                  </linearGradient>
+                  <linearGradient id="glossLower" x1="185" y1="185" x2="265" y2="265" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88" />
+                    <stop offset="100%" stop-color="#d5f9ff" stop-opacity="0.2" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Outer refracted glass edge -->
+                <circle cx="150" cy="150" r="147.5" stroke="url(#rimRainbow)" stroke-width="3.5" opacity="0.88" />
+                <circle cx="150" cy="150" r="143" stroke="#ffffff" stroke-width="1.2" opacity="0.55" />
+
+                <!-- Deep wine-purple internal refraction curves -->
+                <path
+                  d="M28 84C10 130 14 205 68 258C40 212 36 144 54 88Z"
+                  fill="#660d58"
+                  opacity="0.46"
+                />
+                <path
+                  d="M268 78C290 128 286 196 248 242C268 194 268 134 252 84Z"
+                  fill="#5a125f"
+                  opacity="0.4"
+                />
+
+                <!-- Upper-left glossy curved specular highlight -->
+                <path
+                  d="M42 104C56 58 96 28 144 24C149 24 148 34 140 38C104 54 78 78 62 114C56 126 37 118 42 104Z"
+                  fill="url(#glossUpper)"
+                />
+                <path
+                  d="M28 132C32 118 42 114 45 126C42 145 43 166 50 184C42 186 24 156 28 132Z"
+                  fill="#ffffff"
+                  opacity="0.55"
+                />
+
+                <!-- Lower-right broad glossy reflection -->
+                <path
+                  d="M196 220C214 202 238 190 250 198C262 206 250 238 228 252C210 264 182 236 196 220Z"
+                  fill="url(#glossLower)"
+                />
+                <path
+                  d="M236 258C252 246 266 228 274 208C276 212 272 238 244 262Z"
+                  fill="#ffffff"
+                  opacity="0.72"
+                />
+
+                <!-- Subtle cyan internal caustic -->
+                <path
+                  d="M84 248C122 274 184 276 222 252C186 260 128 260 84 248Z"
+                  fill="#9ef7ff"
+                  opacity="0.7"
+                />
+              </svg>

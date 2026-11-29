@@ -1,0 +1,57 @@
+[
+  {
+    "input": {
+      "question": "Bạn mô tả giúp mình màu sắc và đặc điểm các con vật trong ảnh nhé.",
+      "language": "vi"
+    },
+    "image": "examples/animals.jpg",
+    "output": {
+      "description": "Dạ, ảnh cho thấy chó có bộ lông nâu và trắng cùng mèo có bộ lông vàng nhạt trên nền cỏ xanh. Chó đang ngồi, còn mèo đưa chân trước về phía mặt chó.",
+      "visible_text": "",
+      "topics": [
+        "dog",
+        "cat",
+        "animal interaction"
+      ],
+      "uncertainties": [
+        "Không thể xác nhận chính xác giống, tuổi hoặc cảm xúc của các con vật chỉ từ ảnh."
+      ]
+    }
+  },
+  {
+    "input": {
+      "question": "Could you describe the visible features of this logo, please?",
+      "language": "en"
+    },
+    "image": "examples/github.png",
+    "output": {
+      "description": "Certainly. The image shows a white, stylized cat-like silhouette inside a black circle on a white background. The silhouette has pointed ears and a curved tail.",
+      "visible_text": "",
+      "topics": [
+        "logo design",
+        "silhouette"
+      ],
+      "uncertainties": [
+        "The image does not include surrounding page content or explanatory text."
+      ]
+    }
+  },
+  {
+    "input": {
+      "question": "Bạn mô tả giúp đặc điểm và khái niệm trong sơ đồ để mình tìm bài báo liên quan nhé.",
+      "language": "vi"
+    },
+    "image": "examples/rope.png",
+    "output": {
+      "description": "Dạ, sơ đồ có các vector trên hệ trục tọa độ, mũi tên phép quay và các dải ô màu biểu diễn query/key trước và sau khi mã hóa vị trí. Chú thích nêu Rotary Position Embedding (RoPE), nên đây là chủ đề phù hợp để tìm tài liệu liên quan.",
+      "visible_text": "Figure 1: Implementation of Rotary Position Embedding(RoPE).",
+      "topics": [
+        "rotary position embedding",
+        "transformer position encoding"
+      ],
+      "uncertainties": [
+        "Không thể xác nhận nguồn gốc bài báo hoặc kết quả thực nghiệm chỉ từ sơ đồ này."
+      ]
+    }
+  }
+]
