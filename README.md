@@ -4,6 +4,12 @@ Lens — Research & Visual Assistant
 
 Website nhập câu hỏi kèm ảnh, tự chọn Research Agent và Visual Agent bằng LangGraph. Không có trường `mode`.
 
+Phạm vi hỗ trợ: paper/tài liệu nghiên cứu và phân tích nội dung ảnh (mô tả,
+đếm vật thể, tìm thông tin liên quan đến ảnh). Câu chào hoặc yêu cầu ngoài
+phạm vi nhận thông báo hướng dẫn gửi câu hỏi phù hợp, không tự động tìm kiếm
+Wikipedia/arXiv. Router kiểm tra ngữ nghĩa bằng model; khi model không sẵn
+sàng, chỉ nhận yêu cầu nghiên cứu/ảnh có tín hiệu rõ ràng.
+
 - Research: tìm metadata/abstract arXiv và trích đoạn Wikipedia, tổng hợp có ID nguồn.
 - Visual: đọc ảnh qua base64 → GPT-4o mini; câu hỏi đếm vật thể dùng YOLO local.
 - Khi cần nghiên cứu khái niệm trong ảnh: Visual chạy trước rồi Research nhận ngữ cảnh.

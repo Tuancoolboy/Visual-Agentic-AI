@@ -71,7 +71,7 @@ class RunStore:
         request, image = self.inputs[run_id]
         snapshot.status = 'running'
         completed_nodes = {}
-        labels = {'route': 'Đang xác định yêu cầu', 'visual_agent': 'Đã phân tích ảnh', 'research_agent': 'Đã tìm tài liệu', 'synthesize': 'Đã tổng hợp kết quả', 'needs_input': 'Cần bổ sung thông tin'}
+        labels = {'route': 'Đang xác định yêu cầu', 'visual_agent': 'Đã phân tích ảnh', 'research_agent': 'Đã tìm tài liệu', 'synthesize': 'Đã tổng hợp kết quả', 'needs_input': 'Cần bổ sung thông tin', 'scope_notice': 'Câu hỏi cần liên quan đến paper hoặc nội dung ảnh'}
         try:
             async with asyncio.timeout(self.settings.run_timeout_seconds):
                 async for update in self.graph.astream({'run_id': run_id, 'request': request, 'image_ref': image, 'issues': [], 'started': time.monotonic()}, stream_mode='updates'):

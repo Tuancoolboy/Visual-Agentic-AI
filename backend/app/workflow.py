@@ -5,7 +5,7 @@ import re
 import time
 from langgraph.graph import StateGraph, START, END
 from app.schemas import (GraphState,RouteDecision,VisualInput,VisualResult,ResearchInput,ResearchResult,ResearchDraft,AnalysisResult,ResultMeta,ToolError)
-from app.guardrails import GuardrailViolation, check_data, check_text
+from app.guardrails import GuardrailViolation, check_data, check_text, scope_hint
 from app.observability import DISABLED
 from app.prompting import prompt_messages
 from app.tools import build_tools, tool_context, ALIASES
@@ -63,6 +63,8 @@ def build_workflow(settings, resources):
         explicit_describe=bool(re.search(r'mô tả|describe|màu|color',q))
         tasks=(['count'] if count else [])+(['describe'] if (visual and not count) or (count and (research or explicit_describe)) else [])
         query='' if visual and research else question
+        if not visual and scope_hint(question) is not True:
+            return RouteDecision(intent='out_of_scope',needs_research=False)
         return RouteDecision(intent='combined' if visual and research else 'count' if count else 'describe' if visual else 'research',needs_visual=visual,needs_research=research,visual_tasks=tasks,target_class=target,research_query=query,attribute_filter=attribute)
 
     # 2. AGENTS — hai hàm chuyên trách, tool list được giới hạn theo nhóm
@@ -166,6 +168,8 @@ def build_workflow(settings, resources):
         """Nhiệm vụ: chọn agent tự động. Input: GraphState. Output: RouteDecision."""
         request=state['request']
         check_text(request.question)
+        if scope_hint(request.question) is False:
+            return RouteDecision(intent='out_of_scope',needs_research=False)
         fallback=fallback_route(request.question,state.get('image_ref') is not None)
         model_route=False
         try:
@@ -174,6 +178,8 @@ def build_workflow(settings, resources):
         except GuardrailViolation:
             raise
         except Exception: route=fallback
+        if route.intent=='out_of_scope':
+            return RouteDecision(intent='out_of_scope',needs_research=False)
         # Giữ target/task từ model, chỉ bổ sung ràng buộc đếm rõ ràng từ code.
         if fallback.intent=='count' and route.needs_visual:
             if not model_route: route.target_class=fallback.target_class
@@ -191,6 +197,7 @@ def build_workflow(settings, resources):
 
     def next_after_route(state):
         """Nhiệm vụ: chọn nhánh. Input: state đã route. Output: tên node tiếp theo."""
+        if state['route'].intent=='out_of_scope': return 'scope_notice'
         if state['route'].needs_visual and not state.get('image_ref'): return 'needs_input'
         return 'visual_agent' if state['route'].needs_visual else 'research_agent'
 
@@ -240,6 +247,17 @@ def build_workflow(settings, resources):
         """Nhiệm vụ: yêu cầu ảnh còn thiếu. Input: state. Output: kết quả needs_input."""
         return {'result':AnalysisResult(run_id=state['run_id'],status='needs_input',answer='Vui lòng đính kèm ảnh để phân tích yêu cầu này.' if state['request'].language=='vi' else 'Please attach an image for this request.')}
 
+    def scope_notice_node(state):
+        """Explain the app's scope without searching or generating an unrelated answer."""
+        answer=('Mình chỉ hỗ trợ tìm hiểu paper/tài liệu nghiên cứu và phân tích nội dung ảnh '
+            '(mô tả, đếm vật thể hoặc tìm thông tin liên quan đến ảnh). '
+            'Bạn vui lòng gửi câu hỏi về paper/nghiên cứu hoặc nội dung ảnh cần phân tích.'
+            if state['request'].language=='vi' else
+            'I can only help with papers/research and image analysis (describing images, '
+            'counting objects, or finding information related to image content). '
+            'Please ask about research or an image you want to analyze.')
+        return {'result':AnalysisResult(run_id=state['run_id'],status='needs_input',answer=answer)}
+
     def finalize_node(state):
         """Nhiệm vụ: chốt metadata. Input: state. Output: result có thời gian xử lý."""
         result=state['result']
@@ -256,13 +274,14 @@ def build_workflow(settings, resources):
 
     # 4. GRAPH — có điều kiện, tuần tự, không gọi lại agent vô hạn
     graph=StateGraph(GraphState)
-    for name,fn in [('route',route_node),('visual_agent',visual_node),('research_agent',research_node),('synthesize',synthesize_node),('needs_input',needs_input_node),('finalize',finalize_node)]: graph.add_node(name,observed_node(name,fn))
+    for name,fn in [('route',route_node),('visual_agent',visual_node),('research_agent',research_node),('synthesize',synthesize_node),('needs_input',needs_input_node),('scope_notice',scope_notice_node),('finalize',finalize_node)]: graph.add_node(name,observed_node(name,fn))
     graph.add_edge(START,'route')
-    graph.add_conditional_edges('route',next_after_route,['needs_input','visual_agent','research_agent'])
+    graph.add_conditional_edges('route',next_after_route,['needs_input','scope_notice','visual_agent','research_agent'])
     graph.add_conditional_edges('visual_agent',next_after_visual,['research_agent','synthesize'])
     graph.add_edge('research_agent','synthesize')
     graph.add_edge('synthesize','finalize')
     graph.add_edge('needs_input','finalize')
+    graph.add_edge('scope_notice','finalize')
     graph.add_edge('finalize',END)
     # 5. COMPILE — dùng lại cho mọi run với state riêng
     return graph.compile()

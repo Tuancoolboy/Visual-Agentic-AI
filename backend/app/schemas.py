@@ -113,7 +113,7 @@ class ResearchResult(BaseModel):
 
 
 class RouteDecision(BaseModel):
-    intent: Literal['research', 'describe', 'count', 'combined'] = 'research'
+    intent: Literal['research', 'describe', 'count', 'combined', 'out_of_scope'] = 'research'
     needs_visual: bool = False
     needs_research: bool = True
     visual_tasks: list[Literal['describe', 'count']] = Field(default_factory=list)

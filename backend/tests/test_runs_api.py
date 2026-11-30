@@ -72,7 +72,7 @@ async def test_timeout_keeps_sources_inside_unfinished_research(tmp_path):
         resources=AppResources(images=images,http=http)
         store=RunStore(settings,images);store.resources=resources
         store.graph=build_workflow(settings,resources)
-        run=store.create_run(AnalysisRequest(question='Explain dogs',language='en',sources=['wikipedia','arxiv']),None)
+        run=store.create_run(AnalysisRequest(question='Find research papers about dogs',language='en',sources=['wikipedia','arxiv']),None)
         await store.execute_run(run.run_id)
     assert run.status=='partial'
     assert run.result.research.sources[0].title=='Dog'

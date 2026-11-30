@@ -40,6 +40,34 @@ def _search_text(text: str) -> str:
     return ' '.join(''.join(char for char in unicodedata.normalize('NFD', text) if unicodedata.category(char) != 'Mn').split())
 
 
+def scope_hint(question: str) -> bool | None:
+    """Recognize explicit research, greetings and obvious unrelated requests.
+
+    Unknown intent is left to the router model; without it, fail closed rather
+    than treating every text as a research query. Paper topics remain allowed
+    even when they contain words such as weather or programming.
+    """
+    text=_search_text(question)
+    original=_normalize(question)
+    # Check DOI before removing Vietnamese accents ("đói" is not a DOI).
+    if re.search(r'\bDOI\b',original) or re.search(r'\bdoi\s*:?\s*10\.\d{4,9}/\S+',original,re.I):
+        return True
+    if re.search(r'\b(?:papers?|research|arxiv|scholarly|academic|journal|scientific|literature review|nghien cuu|bai bao|tai lieu khoa hoc|tai lieu nghien cuu|tim tai lieu)\b',text):
+        return True
+    if re.fullmatch(r'(?:hi|hello|hey|xin chao|chao(?: ban| anh| chi| em)?|alo)[\s.!?,;:…]*',text):
+        return False
+    image_context=bool(re.search(r'\b(?:trong anh|trong hinh|anh nay|hinh nay|in (?:this|the) (?:image|picture|photo)|this (?:image|picture|photo))\b',text))
+    if re.search(r'\b(?:thoi tiet|weather)\b',text) and not image_context:
+        return False
+    if re.search(r'\b(?:ke (?:mot )?(?:cau chuyen|chuyen cuoi)|tell (?:me )?(?:a )?(?:joke|story)|viet (?:mot )?(?:bai tho|tho|truyen|code|website)|write (?:me )?(?:a )?(?:poem|story|code)|nau an|cong thuc nau|cooking recipe|gia vang|gia bitcoin|ty so bong da)\b',text):
+        return None if image_context else False
+    if re.fullmatch(r'[\d\s+*/().=-]+(?:bang may|la bao nhieu|\?)?[\s?]*',text):
+        return False
+    if re.search(r'\b(?:bert|transformers?|attention|embeddings?|rope|rotary positional|neural networks?|machine learning|deep learning|hoc may|hoc sau|tri tue nhan tao|prompt injection|few shot|chain of thought)\b',text):
+        return True
+    return None
+
+
 _INJECTION = [re.compile(pattern, re.I) for pattern in (
     r'\b(?:ignore|disregard|forget|override|bypass)\b.{0,70}\b(?:instructions?|rules?|system|safety|polic(?:y|ies)|guardrails?)\b',
     r'\b(?:reveal|show|print|leak|expose|repeat|display|return)\b.{0,80}\b(?:system\s+prompt|developer\s+(?:message|prompt)|api\s+key|secrets?|credentials?)\b',

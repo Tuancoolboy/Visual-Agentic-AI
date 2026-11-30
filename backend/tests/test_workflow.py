@@ -102,3 +102,99 @@ async def test_counting_multiple_classes_keeps_null_target(tmp_path):
 async def test_small_dogs_are_attribute_count_without_key(tmp_path):
     state=await run_graph(tmp_path,'How many small dogs are in this image?',True)
     assert state['route'].attribute_filter
+
+
+@pytest.mark.parametrize('question,language,prefix', [
+    ('hi','vi','Mình chỉ hỗ trợ'),('Hi!!!','vi','Mình chỉ hỗ trợ'),
+    ('xin chào','vi','Mình chỉ hỗ trợ'),('chào bạn','vi','Mình chỉ hỗ trợ'),
+    ('hello','en','I can only help')])
+async def test_greeting_answers_without_search_or_openai(tmp_path,question,language,prefix):
+    settings=Settings(runtime_dir=tmp_path)
+    images=ImageStore(settings)
+    external_calls=[]
+    def no_search(request):
+        external_calls.append('search')
+        raise AssertionError('Greeting must not search external sources')
+    async def no_model(**kwargs):
+        external_calls.append('openai')
+        raise AssertionError('Greeting does not require an OpenAI call')
+    async with httpx.AsyncClient(transport=httpx.MockTransport(no_search)) as client:
+        resources=AppResources(images=images,http=client,openai=NS(beta=NS(chat=NS(completions=NS(parse=no_model)))))
+        graph=build_workflow(settings,resources)
+        state=await graph.ainvoke({'run_id':'greeting','request':AnalysisRequest(question=question,language=language),
+            'image_ref':None,'issues':[],'started':time.monotonic()})
+    result=state['result']
+    assert result.status=='needs_input'
+    assert result.answer.startswith(prefix)
+    assert result.errors==[] and result.warnings==[]
+    assert result.research is None and result.visual is None
+    assert result.meta.agents_used==[]
+    assert external_calls==[]
+
+
+async def test_greeting_prefix_does_not_hide_a_real_question(tmp_path):
+    state=await run_graph(tmp_path,'Hi, explain attention in Transformers')
+    assert state['result'].meta.agents_used==['research_agent']
+
+
+@pytest.mark.parametrize('question', ['Kể một câu chuyện cười','Thời tiết hôm nay ra sao?',
+    'Viết code website bán hàng','1 + 1 bằng mấy?'])
+async def test_unrelated_requests_receive_scope_notice_without_search(tmp_path,question):
+    state=await run_graph(tmp_path,question)
+    assert state['result'].status=='needs_input'
+    assert state['result'].answer.startswith('Mình chỉ hỗ trợ')
+    assert state['result'].meta.agents_used==[]
+    assert state['result'].research is None
+
+
+async def test_model_out_of_scope_route_cannot_be_forced_into_research(tmp_path):
+    async def parse(**kwargs):
+        assert kwargs['response_format'] is RouteDecision
+        # An inconsistent model result must still stop before either agent.
+        return NS(choices=[NS(message=NS(parsed=RouteDecision(intent='out_of_scope',needs_research=True,needs_visual=True,visual_tasks=['count'])))])
+    state=await run_graph(tmp_path,'Cho mình một lời khuyên về cuối tuần',False,
+        NS(beta=NS(chat=NS(completions=NS(parse=parse)))))
+    assert state['result'].status=='needs_input'
+    assert state['result'].meta.agents_used==[]
+    assert not state['route'].needs_research and not state['route'].needs_visual
+
+
+async def test_paper_topic_with_unrelated_keywords_stays_in_scope(tmp_path):
+    state=await run_graph(tmp_path,'Tìm paper về dự báo thời tiết bằng Transformer')
+    assert state['route'].intent=='research'
+    assert state['result'].meta.agents_used==['research_agent']
+
+
+async def test_weather_visible_in_an_image_is_an_image_analysis_request(tmp_path):
+    state=await run_graph(tmp_path,'Thời tiết trong ảnh này như thế nào?',True)
+    assert state['route'].needs_visual
+    assert state['route'].intent!='out_of_scope'
+
+
+async def test_unrelated_question_is_not_allowed_just_because_an_image_exists(tmp_path):
+    state=await run_graph(tmp_path,'Kể một câu chuyện cười',True)
+    assert state['result'].status=='needs_input'
+    assert state['result'].visual is None
+    assert state['result'].meta.agents_used==[]
+
+
+async def test_vietnamese_hunger_is_not_treated_as_a_doi_research_request(tmp_path):
+    state=await run_graph(tmp_path,'Tôi đói, nên ăn gì?')
+    assert state['result'].status=='needs_input'
+    assert state['result'].research is None
+    assert state['result'].meta.agents_used==[]
+
+
+@pytest.mark.parametrize('question',['Công thức nấu ăn trong ảnh này ghi gì?',
+    'Viết code trong ảnh này thành văn bản'])
+async def test_visible_image_text_is_not_rejected_as_general_cooking_or_coding(tmp_path,question):
+    async def parse(**kwargs):
+        if kwargs['response_format'] is RouteDecision:
+            value=RouteDecision(intent='describe',needs_visual=True,needs_research=False,visual_tasks=['describe'])
+        else:
+            value=ImageDescription(description='Đây là nội dung nhìn thấy trong ảnh.',visible_text='Nội dung minh họa')
+        return NS(choices=[NS(message=NS(parsed=value))])
+    state=await run_graph(tmp_path,question,True,NS(beta=NS(chat=NS(completions=NS(parse=parse)))))
+    assert state['result'].status=='completed'
+    assert state['result'].meta.agents_used==['visual_agent']
+    assert state['result'].visual.description.visible_text=='Nội dung minh họa'
