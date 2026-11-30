@@ -9,8 +9,11 @@ API or token. Counting, structured JSON and annotated images are preserved.
 1. Make this revision available in the GitHub repository connected to Render.
    Include `deploy/render/yolo11n.onnx` (about 10 MB) in that revision.
 2. Use `render.yaml` as a Blueprint, or create a Docker Web Service with
-   Dockerfile `deploy/render/Dockerfile`, build context `.`, and health path
-   `/api/health`. Use one worker and one instance.
+   the default root `Dockerfile`, build context `.`, and health path
+   `/api/health`. Leave Root Directory blank. A Dockerfile Path field is not
+   required: the root file supports Render's default discovery. The existing
+   `deploy/render/Dockerfile` path also remains supported. Use one worker and
+   one instance.
 3. Set backend environment variables:
 
 ```dotenv
