@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: visual-agentic-ai-backend
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: YOLO_PROVIDER
+        value: onnx
+      - key: YOLO_MODEL_PATH
+        value: /app/models/yolo11n.onnx
+      - key: YOLO_CONFIDENCE
+        value: "0.25"
+      - key: TOOL_TIMEOUT_SECONDS
+        value: "60"
+      - key: RUN_TIMEOUT_SECONDS
+        value: "180"
+      - key: ALLOWED_ORIGINS
+        value: '["https://visual-agentic-ai.vercel.app"]'
+      - key: LANGFUSE_ENABLED
+        value: "false"

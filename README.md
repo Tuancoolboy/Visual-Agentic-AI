@@ -93,6 +93,11 @@ Kiểm tra kết nối sau khi thêm key: `cd backend && .venv/bin/python ../scr
 
 ## Đưa frontend lên Vercel
 
+Backend chạy trực tiếp trên **Render** bằng **YOLO11n ONNX CPU (320 px)**,
+không cần dịch vụ inference bên ngoài. Xem
+[`deploy/render/README.md`](deploy/render/README.md). Model được đóng gói
+trong Docker image, giữ chức năng đếm, JSON và ảnh bounding box.
+
 1. Import repository GitHub vào Vercel, chọn **Root Directory: `frontend`**, framework Vite, build `npm run build`, output `dist` (có `frontend/vercel.json`).
 2. Đặt biến môi trường frontend **`VITE_API_BASE_URL=https://your-public-backend`** trước khi build. Đây là URL public, không phải secret. App gửi API và tải ảnh kết quả trực tiếp từ backend, giữ backend Python/YOLO/Tesseract ngoài Vercel Functions.
 3. Trên backend, cấu hình `ALLOWED_ORIGINS=["https://your-project.vercel.app"]` và chạy đúng một worker. Nếu dùng Preview Deployment, thêm từng origin preview cần dùng; không dùng wildcard với dữ liệu thật. Khởi động lại backend sau khi đổi cấu hình.

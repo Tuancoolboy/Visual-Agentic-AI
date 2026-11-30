@@ -1,0 +1,11 @@
+**
+!backend/
+!backend/app/
+!backend/app/**
+!deploy/
+!deploy/render/
+!deploy/render/Dockerfile
+!deploy/render/requirements.txt
+!deploy/render/yolo11n.onnx
+**/__pycache__/
+**/*.pyc

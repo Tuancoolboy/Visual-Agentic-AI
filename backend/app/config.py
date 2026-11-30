@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 from pydantic import Field, field_validator
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -14,6 +15,7 @@ class Settings(BaseSettings):
     router_model: str = 'gpt-4o-mini'
     research_model: str = 'gpt-4o-mini'
     vision_model: str = 'gpt-4o-mini'
+    yolo_provider: Literal['local','onnx'] = 'local'
     yolo_model_path: Path = Path('models/yolo11s.pt')
     yolo_confidence: float = Field(default=.60, ge=0, le=1)
     yolo_iou: float = Field(default=.45, ge=0, le=1)

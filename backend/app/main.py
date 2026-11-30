@@ -74,10 +74,14 @@ def create_app(settings: Settings | None = None, load_yolo: bool = True):
         resources=AppResources(images=images,http=http,openai=openai,telemetry=build_telemetry(config))
         if load_yolo and config.yolo_model_path.is_file():
             try:
-                os.environ.setdefault('YOLO_CONFIG_DIR', str(config.runtime_dir.resolve() / 'ultralytics'))
-                os.environ.setdefault('MPLCONFIGDIR', str(config.runtime_dir.resolve() / 'matplotlib'))
-                from ultralytics import YOLO
-                resources.yolo=await asyncio.to_thread(YOLO,str(config.yolo_model_path))
+                if config.yolo_provider=='onnx':
+                    from app.onnx_yolo import OnnxYolo
+                    resources.yolo=await asyncio.to_thread(OnnxYolo,config.yolo_model_path)
+                else:
+                    os.environ.setdefault('YOLO_CONFIG_DIR', str(config.runtime_dir.resolve() / 'ultralytics'))
+                    os.environ.setdefault('MPLCONFIGDIR', str(config.runtime_dir.resolve() / 'matplotlib'))
+                    from ultralytics import YOLO
+                    resources.yolo=await asyncio.to_thread(YOLO,str(config.yolo_model_path))
             except Exception:
                 resources.yolo_error='Không nạp được YOLO; kiểm tra dependency và weight.'
         else:

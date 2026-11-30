@@ -191,33 +191,46 @@ def build_tools(settings, resources) -> dict[str, list[BaseTool]]:
         except Exception: return fail('yolo','IMAGE_NOT_FOUND','Không tìm thấy ảnh thuộc yêu cầu này.')
         await resources.images.screen_image(image)
         if target_class: check_text(target_class)
-        if resources.yolo is None: return fail('yolo','YOLO_NOT_READY','YOLO chưa sẵn sàng. Cài dependency yolo và tải weight theo README.')
+        detector=resources.yolo
+        if detector is None: return fail('yolo','YOLO_NOT_READY','YOLO chưa sẵn sàng. Kiểm tra cấu hình provider theo README.')
         target=ALIASES.get(target_class.lower().strip(),target_class.lower().strip()) if target_class else None
-        names=resources.yolo.names
+        names=detector.names
         supported=set(names.values() if isinstance(names,dict) else names)
         if target and target not in supported: return fail('yolo','UNSUPPORTED_CLASS',f'YOLO không hỗ trợ lớp “{target}”; không thể đưa ra số đếm.')
 
-        def detect_sync():
-            """Nhiệm vụ: inference ngoài event loop. Input: closure ảnh/ngưỡng. Output: DetectionResult."""
-            outputs=resources.yolo.predict(source=str(image.path),conf=confidence,iou=iou,verbose=False)
-            counting,detections={},[]
+        def annotate(detections, model):
+            """Draw validated detections locally and preserve run-scoped image storage."""
+            counting,filtered={},[]
             with Image.open(image.path) as original: annotated=original.convert('RGB')
             draw=ImageDraw.Draw(annotated)
+            for detection in detections:
+                label,score,coords=detection.class_name,detection.confidence,detection.bbox_xyxy
+                if score<confidence or (target and label!=target): continue
+                filtered.append(detection)
+                counting[label]=counting.get(label,0)+1
+                draw.rectangle(coords,outline='#2978ff',width=3)
+                draw.text((coords[0]+3,coords[1]+3),f'{label} {score:.2f}',fill='white',stroke_width=2,stroke_fill='#153260')
+            ref=resources.images.save_image(image.run_id,annotated)
+            return DetectionResult(counting=counting,target_class=target,target_count=counting.get(target,0) if target else None,detections=filtered,annotated_image_id=ref.id,model=model,confidence_threshold=confidence,iou_threshold=iou)
+
+        def detect_sync():
+            """Keep existing local inference outside the event loop."""
+            if settings.yolo_provider=='onnx':
+                detections=resources.yolo.predict_detections(image.path,conf=confidence,iou=iou)
+                return annotate(detections,settings.yolo_model_path.name)
+            outputs=resources.yolo.predict(source=str(image.path),conf=confidence,iou=iou,verbose=False)
+            detections=[]
             for result in outputs:
                 for box in result.boxes:
                     label=names[int(box.cls[0])]; score=float(box.conf[0])
-                    if score<confidence or (target and label!=target): continue
                     coords=[float(v) for v in box.xyxy[0]]
                     detections.append(Detection(class_name=label,confidence=score,bbox_xyxy=coords))
-                    counting[label]=counting.get(label,0)+1
-                    draw.rectangle(coords,outline='#2978ff',width=3)
-                    draw.text((coords[0]+3,coords[1]+3),f'{label} {score:.2f}',fill='white',stroke_width=2,stroke_fill='#153260')
-            ref=resources.images.save_image(image.run_id,annotated)
-            return DetectionResult(counting=counting,target_class=target,target_count=counting.get(target,0) if target else None,detections=detections,annotated_image_id=ref.id,model=settings.yolo_model_path.name,confidence_threshold=confidence,iou_threshold=iou)
+            return annotate(detections,settings.yolo_model_path.name)
 
         async def protected_inference():
             """Nhiệm vụ: giữ khóa đến thread xong. Input: closure inference. Output: detection."""
-            async with resources.inference_lock: return await asyncio.to_thread(detect_sync)
+            async with resources.inference_lock:
+                return await asyncio.to_thread(detect_sync)
 
         resources.inference_task=asyncio.create_task(protected_inference())
         try:
