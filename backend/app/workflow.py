@@ -249,13 +249,17 @@ def build_workflow(settings, resources):
 
     def scope_notice_node(state):
         """Explain the app's scope without searching or generating an unrelated answer."""
-        answer=('Mình chỉ hỗ trợ tìm hiểu paper/tài liệu nghiên cứu và phân tích nội dung ảnh '
-            '(mô tả, đếm vật thể hoặc tìm thông tin liên quan đến ảnh). '
-            'Bạn vui lòng gửi câu hỏi về paper/nghiên cứu hoặc nội dung ảnh cần phân tích.'
+        answer=('Dạ, tôi là chatbot AI hỗ trợ hai nhiệm vụ chính:\n'
+            '1. Tìm kiếm paper, tài liệu nghiên cứu và thông tin khoa học bằng các công cụ tìm kiếm.\n'
+            '2. Phân tích hình ảnh: mô tả nội dung ảnh bằng mô hình AI, nhận diện và đếm các loại vật thể được hỗ trợ bằng mô hình YOLO.\n\n'
+            'Hiện tôi chỉ hỗ trợ hai nhóm nhiệm vụ trên. Bạn có thể gửi chủ đề cần tìm hiểu '
+            'hoặc tải ảnh lên kèm câu hỏi; tôi rất sẵn lòng hỗ trợ bạn.'
             if state['request'].language=='vi' else
-            'I can only help with papers/research and image analysis (describing images, '
-            'counting objects, or finding information related to image content). '
-            'Please ask about research or an image you want to analyze.')
+            'Hello! I am an AI chatbot that supports two main tasks:\n'
+            '1. Finding papers, research materials, and scientific information using search tools.\n'
+            '2. Analyzing images: describing image content with an AI model, and detecting and counting supported object classes with YOLO.\n\n'
+            'I currently support only these two task groups. Please share a research topic '
+            'or upload an image with your question; I would be happy to help.')
         return {'result':AnalysisResult(run_id=state['run_id'],status='needs_input',answer=answer)}
 
     def finalize_node(state):

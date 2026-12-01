@@ -105,9 +105,9 @@ async def test_small_dogs_are_attribute_count_without_key(tmp_path):
 
 
 @pytest.mark.parametrize('question,language,prefix', [
-    ('hi','vi','Mình chỉ hỗ trợ'),('Hi!!!','vi','Mình chỉ hỗ trợ'),
-    ('xin chào','vi','Mình chỉ hỗ trợ'),('chào bạn','vi','Mình chỉ hỗ trợ'),
-    ('hello','en','I can only help')])
+    ('hi','vi','Dạ, tôi là chatbot AI'),('Hi!!!','vi','Dạ, tôi là chatbot AI'),
+    ('xin chào','vi','Dạ, tôi là chatbot AI'),('chào bạn','vi','Dạ, tôi là chatbot AI'),
+    ('hello','en','Hello! I am an AI chatbot')])
 async def test_greeting_answers_without_search_or_openai(tmp_path,question,language,prefix):
     settings=Settings(runtime_dir=tmp_path)
     images=ImageStore(settings)
@@ -142,7 +142,7 @@ async def test_greeting_prefix_does_not_hide_a_real_question(tmp_path):
 async def test_unrelated_requests_receive_scope_notice_without_search(tmp_path,question):
     state=await run_graph(tmp_path,question)
     assert state['result'].status=='needs_input'
-    assert state['result'].answer.startswith('Mình chỉ hỗ trợ')
+    assert state['result'].answer.startswith('Dạ, tôi là chatbot AI')
     assert state['result'].meta.agents_used==[]
     assert state['result'].research is None
 
