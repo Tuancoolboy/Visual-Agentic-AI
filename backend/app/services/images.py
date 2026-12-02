@@ -12,9 +12,10 @@ from app.schemas import ImageRef
 
 class ImageStore:
     """Nhiệm vụ: quản lý ảnh theo run. Input: Settings. Output: kho ảnh local có kiểm tra quyền run."""
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, *, safety_client=None):
         """Nhiệm vụ: mở kho. Input: settings. Output: instance với index rỗng."""
         self.settings = settings
+        self.safety_client = safety_client
         self.root = settings.runtime_dir / 'images'
         self.root.mkdir(parents=True, exist_ok=True)
         self.refs: dict[str, ImageRef] = {}
@@ -59,11 +60,16 @@ class ImageStore:
         return ref
 
     async def screen_image(self, image: ImageRef):
-        """Screen local OCR before external processing or image display; cache by immutable image ID."""
+        """Screen OCR locally, then classify image/OCR before task agents; cache only success."""
         if image.id not in self.screened:
             # Resolve through the module so test OCR and deployment availability share one boundary.
             from app import guardrails
-            check_text(await guardrails.extract_image_text(image.path))
+            from app.image_safety import check_image_content
+            text = await guardrails.extract_image_text(image.path)
+            check_text(text)
+            await check_image_content(image.path, text, client=self.safety_client,
+                                      model=self.settings.image_guardrail_model,
+                                      timeout=self.settings.image_guardrail_timeout_seconds)
             self.screened.add(image.id)
 
     def resolve(self, run_id: str, image_id: str) -> ImageRef:

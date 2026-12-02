@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     router_model: str = 'gpt-4o-mini'
     research_model: str = 'gpt-4o-mini'
     vision_model: str = 'gpt-4o-mini'
+    image_guardrail_model: str = 'gpt-4o-mini'
+    image_guardrail_timeout_seconds: float = Field(default=20, gt=0)
     yolo_provider: Literal['local','onnx'] = 'local'
     yolo_model_path: Path = Path('models/yolo11s.pt')
     yolo_confidence: float = Field(default=.60, ge=0, le=1)

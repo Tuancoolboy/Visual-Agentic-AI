@@ -18,6 +18,8 @@ API or token. Counting, structured JSON and annotated images are preserved.
 
 ```dotenv
 OPENAI_API_KEY=your-private-key
+IMAGE_GUARDRAIL_MODEL=gpt-4o-mini
+IMAGE_GUARDRAIL_TIMEOUT_SECONDS=20
 YOLO_PROVIDER=onnx
 YOLO_MODEL_PATH=/app/models/yolo11n.onnx
 YOLO_CONFIDENCE=0.25
@@ -30,6 +32,18 @@ LANGFUSE_ENABLED=false
 Remove old `YOLO_HF_*` and `YOLO_REMOTE_TIMEOUT_SECONDS` values from an existing
 service. They are no longer used. The active provider must be `onnx`.
 Keep `OPENAI_API_KEY` only on Render, never in frontend `VITE_*` variables.
+
+Every uploaded image passes local Tesseract OCR/regex, then a vision-LLM gate
+before any task agent or YOLO inference. This gate uses `OPENAI_API_KEY` and
+the default settings above, so even YOLO-only requests now require a working
+OpenAI connection and incur an image-screening call. It rejects PII, explicit
+sexual imagery, violence and embedded instruction attacks. A missing client,
+refusal, malformed/uncertain verdict or timeout returns `GUARDRAIL_UNAVAILABLE`.
+Rejected uploads are deleted and do not consume daily prompt quota; provider
+screening charges can still apply. Only successfully screened image IDs are
+cached during the request. Images/OCR are not written to Langfuse. The image
+and OCR text are transmitted to OpenAI after local checks; they are not
+anonymized before that call. No Vercel configuration changes are required.
 
 4. Build and verify `/api/health`, `/api/ready`, an uploaded counting request
    and an OpenAI research request. YOLO readiness now means the actual ONNX

@@ -67,10 +67,10 @@ def create_app(settings: Settings | None = None, load_yolo: bool = True):
     @asynccontextmanager
     async def lifespan(app):
         """Nhiệm vụ: mở/đóng clients và model. Input: FastAPI app. Output: tài nguyên trong app.state."""
-        images=ImageStore(config)
-        images.cleanup_orphans()
         http=httpx.AsyncClient(timeout=config.tool_timeout_seconds,follow_redirects=False)
         openai=AsyncOpenAI(api_key=config.openai_api_key,timeout=config.tool_timeout_seconds,max_retries=config.max_retries) if config.openai_api_key else None
+        images=ImageStore(config,safety_client=openai)
+        images.cleanup_orphans()
         resources=AppResources(images=images,http=http,openai=openai,telemetry=build_telemetry(config))
         if load_yolo and config.yolo_model_path.is_file():
             try:

@@ -26,6 +26,10 @@ class GuardrailViolation(Exception):
             return 'Dạ, chưa thể kiểm tra an toàn ảnh. Vui lòng thử lại sau hoặc gửi câu hỏi không kèm ảnh.' if language == 'vi' else 'Image safety screening is unavailable. Please try again later or ask without an image.'
         if '_OUTPUT_' in self.code:
             return 'Dạ, nội dung trả về đã bị chặn vì có thể chứa dữ liệu cá nhân hoặc chỉ dẫn không an toàn. Bạn vui lòng thử lại với nội dung khác.' if language == 'vi' else 'The response was blocked because it may contain personal data or unsafe instructions. Please try different content.'
+        if self.code == 'GUARDRAIL_INPUT_SEXUAL':
+            return 'Dạ, ảnh đã bị chặn vì có thể chứa nội dung tình dục nhạy cảm. Bạn vui lòng gửi ảnh khác phù hợp để phân tích.' if language == 'vi' else 'The image was blocked because it may contain explicit sexual content. Please upload a different image for analysis.'
+        if self.code == 'GUARDRAIL_INPUT_VIOLENCE':
+            return 'Dạ, ảnh đã bị chặn vì có thể chứa nội dung bạo lực. Bạn vui lòng gửi ảnh khác phù hợp để phân tích.' if language == 'vi' else 'The image was blocked because it may contain violent content. Please upload a different image for analysis.'
         return 'Dạ, yêu cầu đã bị chặn. Vui lòng xóa email, số điện thoại, giấy tờ cá nhân, thông tin thẻ, khóa API hoặc chỉ dẫn ghi đè hệ thống rồi thử lại.' if language == 'vi' else 'This request was blocked. Please remove personal identifiers, contact details, payment data, API keys, or instructions to override the system, then try again.'
 
 

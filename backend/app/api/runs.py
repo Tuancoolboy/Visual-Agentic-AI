@@ -12,7 +12,7 @@ from app.services.quota import DailyLimitExceeded
 router=APIRouter(prefix='/api')
 
 
-@router.post('/runs',status_code=202,response_model=RunAccepted,responses={429:{'description':'Daily prompt limit reached, or another run is active. Daily quota response includes code, usage and Retry-After.'},400:{'description':'Input guardrail blocked prompt injection or personal data; detail contains safe code and message.'},503:{'description':'Local image safety screening unavailable; image rejected without external processing.'}},openapi_extra={
+@router.post('/runs',status_code=202,response_model=RunAccepted,responses={429:{'description':'Daily prompt limit reached, or another run is active. Daily quota response includes code, usage and Retry-After.'},400:{'description':'Input guardrail blocked personal data, prompt injection, sexual or violent image content; detail contains safe code and message.'},503:{'description':'OCR or vision-LLM safety screening unavailable or inconclusive; image rejected before task agents.'}},openapi_extra={
     'requestBody': {'required': True, 'content': {'multipart/form-data': {'schema': {
         'type': 'object', 'required': ['question'], 'additionalProperties': False,
         'properties': {

@@ -9,6 +9,12 @@ def local_ocr_stub(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def image_model_stub(monkeypatch):
+    # Dedicated image-safety tests override this fixture and exercise real SDK parsing.
+    monkeypatch.setattr('app.image_safety.check_image_content', AsyncMock(return_value=None))
+
+
+@pytest.fixture(autouse=True)
 def disable_external_telemetry(monkeypatch):
     from app.observability import DISABLED
     monkeypatch.setattr('app.main.build_telemetry', lambda _settings: DISABLED)
