@@ -109,6 +109,14 @@ trong Docker image, giữ chức năng đếm, JSON và ảnh bounding box.
 3. Trên backend, cấu hình `ALLOWED_ORIGINS=["https://your-project.vercel.app"]` và chạy đúng một worker. Nếu dùng Preview Deployment, thêm từng origin preview cần dùng; không dùng wildcard với dữ liệu thật. Khởi động lại backend sau khi đổi cấu hình.
 4. **Chỉ cấu hình Langfuse/OpenAI secret key ở backend**. Không đặt chúng trong biến `VITE_*`, source frontend hoặc GitHub.
 
+Để xem frontend trên localhost nhưng dùng backend Render, tạo `frontend/.env.local`
+với `VITE_API_BASE_URL=` (để trống) và
+`VITE_API_PROXY_TARGET=https://visual-agentic-ai.onrender.com`, rồi khởi động lại
+`npm run dev`. Vite chuyển `/api` tới Render; trình duyệt không gọi chéo origin.
+Nếu không đặt proxy target, Vite mặc định gọi backend local cổng 8000 và backend
+đó phải đang chạy. `VITE_API_PROXY_TARGET` chỉ dùng cho dev server; bản build
+Vercel vẫn cần `VITE_API_BASE_URL` như bước 2. File `.env.local` không commit.
+
 Phương án demo không thêm phí hosting backend: giữ backend trên máy hiện tại, dùng Cloudflare Quick Tunnel (`cloudflared tunnel --url http://localhost:8000`), dùng URL HTTPS `trycloudflare.com` làm `VITE_API_BASE_URL`, rồi redeploy frontend. Máy và tunnel phải đang chạy; URL có thể đổi khi khởi động lại tunnel. Quick Tunnel dành cho thử nghiệm/demo, không phải hosting production. Chưa tự mở tunnel hoặc deploy chỉ bằng cấu hình này.
 
 Vercel Hobby dành cho dự án cá nhân phi thương mại. Langfuse Hobby có hạn mức miễn phí theo [trang giá](https://langfuse.com/pricing); model OpenAI và judge không mặc nhiên miễn phí. Để chạy backend hoàn toàn trên cloud, dùng VM/container đủ RAM và disk bền vững; SQLite quota và run store trong bộ nhớ hiện tại không phù hợp với nhiều instance/serverless. Không triển khai backend này lên Vercel nguyên trạng.
