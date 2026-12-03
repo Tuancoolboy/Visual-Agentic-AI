@@ -120,6 +120,24 @@ describe('analysis workflow',()=>{
   expect(screen.getByText('Yêu cầu đã bị chặn để bảo vệ dữ liệu.')).toBeInTheDocument();
   expect(document.querySelector('.user-message')).not.toHaveTextContent('alice@example.com');
   expect(screen.getByLabelText(/Câu hỏi của bạn/)).toHaveValue('Contact alice@example.com');
+  const reply=screen.getByRole('article',{name:'Phản hồi của trợ lý'});
+  expect(within(reply).getByRole('alert')).toHaveTextContent('Vui lòng xóa dữ liệu cá nhân rồi thử lại.');
+  expect(within(reply).getByText('Lens AI')).toBeInTheDocument();
+  fireEvent.click(within(reply).getByRole('button',{name:'Chỉnh sửa câu hỏi'}));
+  expect(screen.getByLabelText(/Câu hỏi của bạn/)).toHaveFocus();
+  fireEvent.click(within(reply).getByRole('button',{name:'Bắt đầu lại'}));
+  expect(screen.queryByRole('article',{name:'Phản hồi của trợ lý'})).not.toBeInTheDocument();
+  expect(screen.getByLabelText(/Câu hỏi của bạn/)).toHaveValue('');
+ });
+ it('presents an output guardrail rejection as a chatbot reply with recovery actions',async()=>{
+  vi.stubGlobal('fetch',vi.fn().mockImplementation((url:string)=>Promise.resolve({ok:true,json:()=>Promise.resolve(url==='/api/runs'?{run_id:'blocked',status:'queued'}:url==='/api/ready'?{ready:true,checks:{}}:{run_id:'blocked',status:'failed',progress:[],result:null,error:{code:'GUARDRAIL_OUTPUT_PII',message:'Nội dung trả về đã bị chặn để bảo vệ dữ liệu cá nhân.'}})})));
+  render(<App/>);
+  fireEvent.change(screen.getByLabelText(/Câu hỏi của bạn/),{target:{value:'Đọc thông tin trong ảnh'}});
+  fireEvent.click(screen.getByRole('button',{name:'Gửi câu hỏi'}));
+  const alert=await screen.findByRole('alert');
+  const reply=screen.getByRole('article',{name:'Phản hồi của trợ lý'});
+  expect(within(reply).getByRole('alert')).toBe(alert);
+  expect(within(reply).getByRole('button',{name:'Chỉnh sửa câu hỏi'})).toBeEnabled();
  });
  it('disables sending when the persisted daily allowance is exhausted',async()=>{
   const usage={limit:10,used:10,remaining:0,resets_at:new Date(Date.now()+86400000).toISOString(),timezone:'Asia/Ho_Chi_Minh'};

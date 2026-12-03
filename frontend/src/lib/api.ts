@@ -16,12 +16,24 @@ export class ApiError extends Error {
  constructor(message:string, public code?:string, public usage?:DailyUsage){super(message);this.name='ApiError';}
 }
 
+/** Proxies may return an empty body or HTML instead of the backend's JSON. */
+async function readJson(response:Response):Promise<Record<string,unknown>>{
+ let data:unknown;
+ try{data=await response.json();}
+ catch(error){
+  if(error&&typeof error==='object'&&'name' in error&&error.name==='AbortError')throw error;
+  throw new ApiError('Máy chủ chưa trả về dữ liệu hợp lệ. Bạn vui lòng thử lại sau ít giây.','INVALID_API_RESPONSE');
+ }
+ if(!data||typeof data!=='object'||Array.isArray(data))throw new ApiError('Máy chủ chưa trả về dữ liệu hợp lệ. Bạn vui lòng thử lại sau ít giây.','INVALID_API_RESPONSE');
+ return data as Record<string,unknown>;
+}
+
 /** Read safe backend errors, including structured guardrail rejections. */
 async function read<T>(response:Response):Promise<T>{
- const data=await response.json();
+ const data=await readJson(response);
  if(!response.ok){
-  const detail=data.detail;
-  throw new ApiError(typeof detail==='string'?detail:typeof detail?.message==='string'?detail.message:'Dữ liệu chưa hợp lệ hoặc backend không phản hồi.',typeof detail?.code==='string'?detail.code:undefined,isDailyUsage(detail?.usage)?detail.usage:undefined);
+  const detail=data.detail&&typeof data.detail==='object'?data.detail as Record<string,unknown>:undefined;
+  throw new ApiError(typeof data.detail==='string'?data.detail:typeof detail?.message==='string'?detail.message:'Dữ liệu chưa hợp lệ hoặc backend không phản hồi.',typeof detail?.code==='string'?detail.code:undefined,isDailyUsage(detail?.usage)?detail.usage:undefined);
  }
  return data as T;
 }
@@ -30,7 +42,7 @@ export async function submitRun(form:FormData,signal?:AbortSignal):Promise<RunAc
 /** Nhiệm vụ: poll tiến trình. Input: run ID. Output: snapshot. */
 export async function getRun(id:string,signal?:AbortSignal):Promise<RunSnapshot>{return read(await fetch(apiUrl(`/api/runs/${encodeURIComponent(id)}`),{signal}));}
 /** Nhiệm vụ: đọc readiness từng tính năng. Input: không. Output: trạng thái cấu hình, kể cả 503. */
-export async function getReady():Promise<Ready>{const response=await fetch(apiUrl('/api/ready'));return response.json();}
+export async function getReady():Promise<Ready>{const response=await fetch(apiUrl('/api/ready'));return await readJson(response) as unknown as Ready;}
 function isDailyUsage(value:unknown):value is DailyUsage{
  if(!value||typeof value!=='object')return false;
  const data=value as DailyUsage;
