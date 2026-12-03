@@ -57,7 +57,9 @@ async def test_timeout_keeps_completed_visual_results(tmp_path):
 
 async def test_timeout_keeps_sources_inside_unfinished_research(tmp_path):
     import httpx
-    from app.schemas import AppResources,AnalysisRequest
+    from types import SimpleNamespace as NS
+    from unittest.mock import AsyncMock
+    from app.schemas import AppResources,AnalysisRequest,RouteDecision
     from app.services.runs import RunStore
     from app.services.images import ImageStore
     from app.workflow import build_workflow
@@ -69,7 +71,10 @@ async def test_timeout_keeps_sources_inside_unfinished_research(tmp_path):
     settings=Settings(runtime_dir=tmp_path,run_timeout_seconds=.05)
     images=ImageStore(settings)
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
-        resources=AppResources(images=images,http=http)
+        response=NS(choices=[NS(message=NS(parsed=RouteDecision(intent='research')))])
+        completions=NS(parse=AsyncMock(return_value=response))
+        model=NS(beta=NS(chat=NS(completions=completions)))
+        resources=AppResources(images=images,http=http,openai=model)
         store=RunStore(settings,images);store.resources=resources
         store.graph=build_workflow(settings,resources)
         run=store.create_run(AnalysisRequest(question='Find research papers about dogs',language='en',sources=['wikipedia','arxiv']),None)

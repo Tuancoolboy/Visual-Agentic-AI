@@ -119,7 +119,7 @@ async def test_indirect_source_injection_is_excluded_from_model_and_result(tmp_p
         }}})
     async def parse(**kwargs):
         seen.append(kwargs)
-        parsed = RouteDecision(research_query='dog') if kwargs['response_format'] is RouteDecision else ResearchDraft(claims=[Claim(text='Dogs are mammals.', source_ids=['S1'])], limitations=[])
+        parsed = RouteDecision(intent='research',research_query='dog') if kwargs['response_format'] is RouteDecision else ResearchDraft(claims=[Claim(text='Dogs are mammals.', source_ids=['S1'])], limitations=[])
         return NS(choices=[NS(message=NS(parsed=parsed))])
     settings = Settings(runtime_dir=tmp_path)
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
@@ -156,7 +156,7 @@ async def test_output_guard_covers_nested_fields_and_timeout_partial_results(tmp
 
 async def test_router_generated_pii_query_cannot_reach_search_tools(tmp_path):
     settings = Settings(runtime_dir=tmp_path)
-    model = NS(beta=NS(chat=NS(completions=NS(parse=AsyncMock(return_value=NS(choices=[NS(message=NS(parsed=RouteDecision(research_query='alice@example.com')))]))))))
+    model = NS(beta=NS(chat=NS(completions=NS(parse=AsyncMock(return_value=NS(choices=[NS(message=NS(parsed=RouteDecision(intent='research',research_query='alice@example.com')))]))))))
     async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _: pytest.fail('Unsafe query reached provider'))) as client:
         resources = AppResources(images=ImageStore(settings), http=client, openai=model)
         with pytest.raises(GuardrailViolation):

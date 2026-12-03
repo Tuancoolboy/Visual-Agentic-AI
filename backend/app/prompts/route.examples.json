@@ -16,7 +16,7 @@
   },
   {
     "input": {
-      "question": "Bạn mô tả giúp mình màu sắc và đặc điểm nhìn thấy trong ảnh nhé.",
+      "question": "Bạn nhìn giúp mình nhé, mình muốn hiểu nội dung này.",
       "has_image": true
     },
     "output": {
@@ -33,7 +33,7 @@
   },
   {
     "input": {
-      "question": "Could you explain the concept in this diagram and find related papers, please?",
+      "question": "Could you find research papers about what you see here, please?",
       "has_image": true
     },
     "output": {

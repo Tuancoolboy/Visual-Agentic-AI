@@ -3,6 +3,7 @@ import asyncio
 import base64
 import json
 import logging
+from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
@@ -24,6 +25,16 @@ class _PrivateCallLogFilter(logging.Filter):
 
 for _logger_name in ('openai._base_client', 'openai._response', 'openai._legacy_response'):
     logging.getLogger(_logger_name).addFilter(_PrivateCallLogFilter())
+
+
+@contextmanager
+def private_image_call():
+    """Keep image-bearing model calls out of SDK payload/exception logs."""
+    token = _private_call.set(True)
+    try:
+        yield
+    finally:
+        _private_call.reset(token)
 
 
 class ImageSafetyDecision(BaseModel):

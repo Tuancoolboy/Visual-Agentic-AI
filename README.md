@@ -7,8 +7,11 @@ Website nhập câu hỏi kèm ảnh, tự chọn Research Agent và Visual Agen
 Phạm vi hỗ trợ: paper/tài liệu nghiên cứu và phân tích nội dung ảnh (mô tả,
 đếm vật thể, tìm thông tin liên quan đến ảnh). Câu chào hoặc yêu cầu ngoài
 phạm vi nhận thông báo hướng dẫn gửi câu hỏi phù hợp, không tự động tìm kiếm
-Wikipedia/arXiv. Router kiểm tra ngữ nghĩa bằng model; khi model không sẵn
-sàng, chỉ nhận yêu cầu nghiên cứu/ảnh có tín hiệu rõ ràng.
+Wikipedia/arXiv. Sau guardrails, LLM Router đọc câu hỏi cùng ảnh thực tế đã
+được kiểm tra (nếu có) để quyết định mô tả, đếm bằng YOLO, nghiên cứu hoặc kết
+hợp. Không dùng keyword matching để chọn tác vụ, thêm tác vụ đếm hoặc đoán
+route dự phòng. Không rõ ý thì model chọn `clarify` để hỏi lại; chỉ yêu cầu
+rõ ràng ngoài hai nhóm nhiệm vụ mới chọn `out_of_scope`.
 
 - Research: tìm metadata/abstract arXiv và trích đoạn Wikipedia, tổng hợp có ID nguồn.
 - Visual: đọc ảnh qua base64 → GPT-4o mini; câu hỏi đếm vật thể dùng YOLO local.
@@ -49,7 +52,15 @@ npm run dev
 
 Mở **http://127.0.0.1:5173**. Frontend proxy `/api` tới backend cổng 8000. Tài liệu API ở **http://127.0.0.1:8000/docs**. `GET /api/ready` báo riêng trạng thái cấu hình OpenAI và model YOLO; trạng thái key chỉ kiểm tra đã cấu hình, không xác minh quota/quyền truy cập.
 
-Nếu chưa có key: câu hỏi đếm rõ ràng vẫn dùng YOLO, Research vẫn trả nguồn/trích đoạn. Mô tả ảnh và phần tổng hợp AI cần key. Ứng dụng hiển thị thông báo cấu hình hoặc kết quả một phần; không giả lập kết quả thành công.
+`OPENAI_API_KEY` cần cho Router ở mọi yêu cầu, kể cả lời chào và yêu cầu chỉ đếm
+bằng YOLO. `ROUTER_MODEL` phải hỗ trợ ảnh khi nhận upload. Nếu model thiếu key,
+lỗi, từ chối hoặc trả quyết định không hợp lệ, run trả `ROUTER_UNAVAILABLE` và
+`failed`, không chạy task agent và không giả thành thông báo ngoài phạm vi.
+Một request đã được chấp nhận vẫn tính quota dù Router lỗi. Lời chào do model
+phân loại có thêm một lần gọi model; ảnh được kiểm duyệt, gửi cho Router rồi
+mới đến model mô tả hoặc YOLO. Kết quả phân loại ngữ nghĩa vẫn có thể sai;
+cần đánh giá trên các cách diễn đạt và ảnh đại diện, không coi unit test dùng
+model giả là đo độ chính xác của Router thật.
 
 Không chạy nhiều backend workers vì run store nằm trong bộ nhớ. Khởi động lại backend làm mất run cũ và dọn ảnh của phiên trước. Bind localhost mặc định; cần thêm xác thực và HTTPS trước khi phục vụ người khác trên Internet.
 

@@ -1,14 +1,18 @@
 """Một hàm dựng chung: tools → Research/Visual agents → LangGraph."""
 import asyncio
+import base64
 import inspect
+import json
 import re
 import time
+from contextlib import nullcontext
 from langgraph.graph import StateGraph, START, END
 from app.schemas import (GraphState,RouteDecision,VisualInput,VisualResult,ResearchInput,ResearchResult,ResearchDraft,AnalysisResult,ResultMeta,ToolError)
-from app.guardrails import GuardrailViolation, check_data, check_text, scope_hint
+from app.guardrails import GuardrailViolation, check_data, check_text
+from app.image_safety import private_image_call
 from app.observability import DISABLED
 from app.prompting import prompt_messages
-from app.tools import build_tools, tool_context, ALIASES
+from app.tools import build_tools, tool_context
 
 
 def build_workflow(settings, resources):
@@ -21,51 +25,27 @@ def build_workflow(settings, resources):
     groups=build_tools(settings,resources)
     tools={tool.name:tool for group in groups.values() for tool in group}
 
-    async def parse_model(schema, model, prompt_name, data):
+    async def parse_model(schema, model, prompt_name, data, *, image=None):
         """Nhiệm vụ: gọi structured output. Input: schema/model/prompt/data. Output: Pydantic object."""
         check_data(data,direction='input')
         if resources.openai is None: raise RuntimeError('OPENAI_NOT_CONFIGURED')
+        messages=prompt_messages(prompt_name,data)
+        if image is not None:
+            await resources.images.screen_image(image)
+            messages[-1]['content']=[
+                {'type':'text','text':json.dumps(data,ensure_ascii=False)},
+                {'type':'image_url','image_url':{'url':f'data:{image.mime};base64,{base64.b64encode(image.path.read_bytes()).decode("ascii")}', 'detail':'auto'}},
+            ]
         with telemetry.observation('generate-'+prompt_name,as_type='generation',model=model,input=data,metadata={'few_shot_examples':3}) as observation:
-            async with asyncio.timeout(settings.tool_timeout_seconds):
-                response=await resources.openai.beta.chat.completions.parse(model=model,response_format=schema,messages=prompt_messages(prompt_name,data))
+            with private_image_call() if image is not None else nullcontext():
+                async with asyncio.timeout(settings.tool_timeout_seconds):
+                    response=await resources.openai.beta.chat.completions.parse(model=model,response_format=schema,messages=messages)
             observation.generation(None,response)
             parsed=response.choices[0].message.parsed
             if parsed is None: raise ValueError('model refusal')
             check_data(parsed)
             observation.output(parsed)
             return parsed
-
-    def fallback_route(question, has_image):
-        """Nhiệm vụ: định tuyến dự phòng. Input: câu hỏi/ảnh có sẵn. Output: RouteDecision."""
-        q=question.lower()
-        count=bool(re.search(r'how many|có bao nhiêu|bao nhiêu|\bđếm\b|\bcount\b',q))
-        nonvisual_count=bool(re.search(r'parameters?|tham số|population|dân số|năm|years?|tokens?|layers?|lớp của|nghiên cứu có',q))
-        image_words=bool(re.search(r'\bảnh\b|\bhình\b|\bimage\b|\bpicture\b|\bphoto\b|\bvisualiz',q))
-        describe=bool(re.search(r'mô tả|describe|màu|color|khái niệm|concept|trong ảnh|in (the |this )?image',q))
-        target=None
-        matched_labels=set()
-        for label in sorted(set(ALIASES)|set(ALIASES.values()),key=len,reverse=True):
-            if re.search(r'(?<!\w)'+re.escape(label)+r'(?!\w)',q):
-                matched_labels.add(ALIASES.get(label,label))
-        if len(matched_labels)==1: target=next(iter(matched_labels))
-        if count and not matched_labels:
-            match=re.search(r'how many\s+([a-z]+(?:\s+[a-z]+)*?)\s+(?:are|is|can|do|in|on|there)',q)
-            if match:
-                noun=match.group(1).strip()
-                if noun not in {'objects','items','animals','things'}:
-                    target=noun[:-1] if noun.endswith('s') and not noun.endswith('ss') else noun
-        object_context=has_image or image_words or target in set(ALIASES.values())
-        if not object_context: count=False
-        count=count and not nonvisual_count
-        visual=(count or describe or image_words)
-        research=not visual or bool(re.search(r'nghiên cứu|research|bài báo|papers?|wikipedia|arxiv|thông tin|information|giải thích|explain|tìm hiểu',q))
-        attribute=bool(count and re.search(r'màu|đen|trắng|đỏ|vàng|nhỏ|lớn|black|white|red|blue|brown|small|large|big|bên trái|bên phải|left|right|đang|wearing|sitting|standing',q))
-        explicit_describe=bool(re.search(r'mô tả|describe|màu|color',q))
-        tasks=(['count'] if count else [])+(['describe'] if (visual and not count) or (count and (research or explicit_describe)) else [])
-        query='' if visual and research else question
-        if not visual and scope_hint(question) is not True:
-            return RouteDecision(intent='out_of_scope',needs_research=False)
-        return RouteDecision(intent='combined' if visual and research else 'count' if count else 'describe' if visual else 'research',needs_visual=visual,needs_research=research,visual_tasks=tasks,target_class=target,research_query=query,attribute_filter=attribute)
 
     # 2. AGENTS — hai hàm chuyên trách, tool list được giới hạn theo nhóm
     async def run_visual(input, run_id):
@@ -168,36 +148,43 @@ def build_workflow(settings, resources):
         """Nhiệm vụ: chọn agent tự động. Input: GraphState. Output: RouteDecision."""
         request=state['request']
         check_text(request.question)
-        if scope_hint(request.question) is False:
-            return RouteDecision(intent='out_of_scope',needs_research=False)
-        fallback=fallback_route(request.question,state.get('image_ref') is not None)
-        model_route=False
-        try:
-            route=await parse_model(RouteDecision,settings.router_model,'route',{'question':request.question,'has_image':state.get('image_ref') is not None})
-            model_route=True
-        except GuardrailViolation:
-            raise
-        except Exception: route=fallback
-        if route.intent=='out_of_scope':
-            return RouteDecision(intent='out_of_scope',needs_research=False)
-        # Giữ target/task từ model, chỉ bổ sung ràng buộc đếm rõ ràng từ code.
-        if fallback.intent=='count' and route.needs_visual:
-            if not model_route: route.target_class=fallback.target_class
-            route.visual_tasks=list(dict.fromkeys(['count']+route.visual_tasks+fallback.visual_tasks))
-        route.attribute_filter=route.attribute_filter or fallback.attribute_filter
-        if route.needs_visual and not route.visual_tasks: route.visual_tasks=['describe']
-        if not route.needs_visual:
-            route.needs_research=True
-            route.visual_tasks=[]
+        route=RouteDecision.model_validate(await parse_model(
+            RouteDecision,settings.router_model,'route',
+            {'question':request.question,'has_image':state.get('image_ref') is not None,'language':request.language},
+            image=state.get('image_ref')))
+        # Normalize the model's declared intent, never infer a task from text.
+        if route.intent in {'out_of_scope','clarify'}:
+            return route.model_copy(update={'needs_visual':False,'needs_research':False,'visual_tasks':[]})
+        if route.intent=='research':
+            if route.needs_visual or not route.needs_research or route.visual_tasks:
+                raise ValueError('inconsistent research decision')
+            return route
+        if not route.needs_visual or route.needs_research!=(route.intent=='combined'):
+            raise ValueError('inconsistent visual decision')
+        if not route.visual_tasks: raise ValueError('missing visual task')
+        required='count' if route.intent=='count' else 'describe' if route.intent=='describe' else None
+        if required and required not in route.visual_tasks: raise ValueError('inconsistent visual task')
+        if route.intent=='describe' and 'count' in route.visual_tasks: raise ValueError('inconsistent count task')
         return route
 
     async def route_node(state):
         """Nhiệm vụ: ghi route. Input: state. Output: partial state chứa route."""
-        return {'route':await route_request(state)}
+        try:
+            return {'route':await route_request(state)}
+        except GuardrailViolation:
+            raise
+        except Exception:
+            message=('Dạ, hiện chưa thể xác định cách xử lý yêu cầu. Bạn vui lòng thử lại sau.'
+                if state['request'].language=='vi' else
+                'I could not determine how to handle this request. Please try again shortly.')
+            error=ToolError(code='ROUTER_UNAVAILABLE',component='router',message=message,retryable=True)
+            return {'result':AnalysisResult(run_id=state['run_id'],status='failed',answer=message,errors=[error])}
 
     def next_after_route(state):
         """Nhiệm vụ: chọn nhánh. Input: state đã route. Output: tên node tiếp theo."""
+        if state.get('result') is not None: return 'finalize'
         if state['route'].intent=='out_of_scope': return 'scope_notice'
+        if state['route'].intent=='clarify': return 'clarify'
         if state['route'].needs_visual and not state.get('image_ref'): return 'needs_input'
         return 'visual_agent' if state['route'].needs_visual else 'research_agent'
 
@@ -247,6 +234,13 @@ def build_workflow(settings, resources):
         """Nhiệm vụ: yêu cầu ảnh còn thiếu. Input: state. Output: kết quả needs_input."""
         return {'result':AnalysisResult(run_id=state['run_id'],status='needs_input',answer='Vui lòng đính kèm ảnh để phân tích yêu cầu này.' if state['request'].language=='vi' else 'Please attach an image for this request.')}
 
+    def clarify_node(state):
+        message=state['route'].clarification.strip() or (
+            'Bạn muốn tìm hiểu chủ đề nào hoặc cần phân tích điều gì trong ảnh?'
+            if state['request'].language=='vi' else
+            'What topic would you like to research, or what should I examine in the image?')
+        return {'result':AnalysisResult(run_id=state['run_id'],status='needs_input',answer=message)}
+
     def scope_notice_node(state):
         """Explain the app's scope without searching or generating an unrelated answer."""
         answer=('Dạ, tôi là chatbot AI hỗ trợ hai nhiệm vụ chính:\n'
@@ -278,14 +272,15 @@ def build_workflow(settings, resources):
 
     # 4. GRAPH — có điều kiện, tuần tự, không gọi lại agent vô hạn
     graph=StateGraph(GraphState)
-    for name,fn in [('route',route_node),('visual_agent',visual_node),('research_agent',research_node),('synthesize',synthesize_node),('needs_input',needs_input_node),('scope_notice',scope_notice_node),('finalize',finalize_node)]: graph.add_node(name,observed_node(name,fn))
+    for name,fn in [('route',route_node),('visual_agent',visual_node),('research_agent',research_node),('synthesize',synthesize_node),('needs_input',needs_input_node),('scope_notice',scope_notice_node),('clarify',clarify_node),('finalize',finalize_node)]: graph.add_node(name,observed_node(name,fn))
     graph.add_edge(START,'route')
-    graph.add_conditional_edges('route',next_after_route,['needs_input','scope_notice','visual_agent','research_agent'])
+    graph.add_conditional_edges('route',next_after_route,['needs_input','scope_notice','clarify','visual_agent','research_agent','finalize'])
     graph.add_conditional_edges('visual_agent',next_after_visual,['research_agent','synthesize'])
     graph.add_edge('research_agent','synthesize')
     graph.add_edge('synthesize','finalize')
     graph.add_edge('needs_input','finalize')
     graph.add_edge('scope_notice','finalize')
+    graph.add_edge('clarify','finalize')
     graph.add_edge('finalize',END)
     # 5. COMPILE — dùng lại cho mọi run với state riêng
     return graph.compile()

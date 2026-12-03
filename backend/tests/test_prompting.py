@@ -16,7 +16,7 @@ async def test_router_and_research_receive_three_few_shot_pairs_and_live_input(t
     async def parse(**kwargs):
         schema = kwargs['response_format']
         seen[schema] = kwargs['messages']
-        value = RouteDecision(research_query='live-topic') if schema is RouteDecision else ResearchDraft(claims=[Claim(text='Dạ, nghiên cứu này mô tả chủ đề đang tìm.', source_ids=['S1'])], limitations=[])
+        value = RouteDecision(intent='research',research_query='live-topic') if schema is RouteDecision else ResearchDraft(claims=[Claim(text='Dạ, nghiên cứu này mô tả chủ đề đang tìm.', source_ids=['S1'])], limitations=[])
         return NS(choices=[NS(message=NS(parsed=value))])
     def handler(request):
         return httpx.Response(200, json={'query': {'pages': {'1': {'pageid': 1, 'title': 'Live source', 'extract': 'Live evidence.', 'fullurl': 'https://vi.wikipedia.org/wiki/Live'}}}})

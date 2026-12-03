@@ -83,7 +83,7 @@ export default function App(){
     <InputForm key={formVersion} usage={usage} busy={busy} onSubmit={analyze} question={question} setQuestion={setQuestion}/>
     {usage&&<div className={`quota-caption ${usage.remaining===0?'quota-exhausted':''}`} role="status" aria-live="polite" aria-atomic="true"><span>Còn {usage.remaining}/{usage.limit} câu hỏi hôm nay</span>{usage.remaining===0&&<small>Đặt lại lúc 00:00 ({usage.timezone})</small>}</div>}
     <p className="composer-caption">Wikipedia & arXiv <span>·</span> Khám phá kiến thức có nguồn</p>
-    {ready&&!ready.ready&&<details className="setup-notice"><summary><AlertCircle size={14}/>Một số tính năng cần cấu hình</summary><div>{!ready.checks.openai&&<p>Thêm OPENAI_API_KEY trong backend/.env để đọc ảnh và tổng hợp bằng AI.</p>}{!ready.checks.yolo&&<p>YOLO chưa sẵn sàng để đếm vật thể. Xem hướng dẫn trong README.</p>}<p>Wikipedia và arXiv vẫn có thể trả nguồn khi chưa có OpenAI.</p></div></details>}
+    {ready&&!ready.ready&&<details className="setup-notice"><summary><AlertCircle size={14}/>Một số tính năng cần cấu hình</summary><div>{!ready.checks.openai&&<p>Cần kết nối mô hình AI để xác định tác vụ và xử lý yêu cầu của bạn.</p>}{!ready.checks.yolo&&<p>YOLO chưa sẵn sàng để đếm vật thể. Xem hướng dẫn trong README.</p>}</div></details>}
    </div>
   </main>
   <main hidden={view!=='pipeline'} className="assistant-landing pipeline-landing pipeline-page" id="pipeline-view">

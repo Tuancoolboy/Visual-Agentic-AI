@@ -135,11 +135,13 @@ async def test_ocr_pii_prevents_remote_image_check(tmp_path, monkeypatch):
         assert not images.screened
 
 
-async def test_safe_upload_is_accepted_and_no_second_model_call_for_greeting(tmp_path, monkeypatch):
+async def test_safe_upload_is_screened_then_greeting_is_classified_by_router(tmp_path, monkeypatch):
     requests = []
     def handler(request):
-        requests.append(json.loads(request.content))
-        return httpx.Response(200, json=completion())
+        payload=json.loads(request.content)
+        requests.append(payload)
+        decision=SAFE if payload['response_format']['json_schema']['name']=='ImageSafetyDecision' else dict(intent='out_of_scope',needs_visual=False,needs_research=False,visual_tasks=[],target_class=None,research_query='',attribute_filter=False,clarification='')
+        return httpx.Response(200, json=completion(decision))
     model = model_client(handler)
     monkeypatch.setattr('app.main.AsyncOpenAI', lambda **kwargs: model)
     app = create_app(Settings(runtime_dir=tmp_path, openai_api_key='test-only'), load_yolo=False)
@@ -151,7 +153,7 @@ async def test_safe_upload_is_accepted_and_no_second_model_call_for_greeting(tmp
             await asyncio.gather(*app.state.runs.tasks)
             assert (await api.get('/api/usage')).json()['used'] == 1
             assert (await api.get(response.json()['poll_url'])).json()['status'] == 'needs_input'
-    assert len(requests) == 1
+    assert len(requests) == 2  # Safety gate then semantic router, no task agent.
 
 
 async def test_excessive_ocr_is_not_silently_truncated_or_sent(tmp_path, monkeypatch):
